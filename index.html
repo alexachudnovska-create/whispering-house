@@ -6699,7 +6699,7 @@ try { if (window.speechSynthesis && speechSynthesis.addEventListener) speechSynt
 function speak(text, force, queue) {
   if (!window.speechSynthesis || (settings.voice === 'off' && !force) || !text) return;
   try {
-    const clean = String(text).replace(/<br\s*\/?>/g, '. ').replace(/<[^>]+>/g, '').replace(/[🔦🧭🎮🕰️🧊🔣🪣📚🕯️👤🧔💡🪙🎯🖼️😴👂😱📍]/gu, '').replace(/\s+/g, ' ').trim();
+    const clean = String(text).replace(/<br\s*\/?>/g, '. ').replace(/<[^>]+>/g, '').replace(/[🔦🧭🎮🕰️🧊🔣🪣📚🕯️👤🧔💡🪙🎯🖼️😴👂😱📍]/gu, '').replace(/\p{Extended_Pictographic}|\uFE0F/gu, '').replace(/\s+/g, ' ').trim();
     if (!clean) return;
     const u = new SpeechSynthesisUtterance(clean), code = VOICE_LANG[LANG] || 'en-US';
     u.lang = code; u.rate = .95; u.pitch = 1;
@@ -6717,7 +6717,11 @@ function speak(text, force, queue) {
   } catch (e) {}
 }
 function renderListen() { const b = $('rulesListen'); if (b) b.textContent = speaking && !$('rulesS').hidden ? '⏹ ' + L('STOP') : '🔊 ' + L('LISTEN'); }
-$('rulesListen').onclick = () => { if (speaking) { stopSpeak(); return; } audio(); speak(RULES.map(([i, t, d]) => L(t) + '. ' + L(d)).join(' '), true); };
+$('rulesListen').onclick = () => { if (speaking) { stopSpeak(); return; } audio();
+  // read everything on the rules page (the part about the chosen world too), one block at a time
+  const parts = [...$('rulesBody').querySelectorAll('h3, .rule')].map(el => el.matches('h3') ? el.textContent : ((el.querySelector('b') || {}).textContent || '') + '. ' + [...el.querySelectorAll('div')].map(d => d.lastChild && d.lastChild.textContent || '').join(' '));
+  const list = parts.length ? parts : RULES.map(([i, t, d]) => L(t) + '. ' + L(d));
+  list.forEach((t, i) => speak(t, true, i > 0)); };
 const _rulesOk = $('rulesOk').onclick; $('rulesOk').onclick = () => { stopSpeak(); _rulesOk(); };
 // speak each new task when it appears
 let spokenObj = '', objSpeakT = 0, objAgainT = 0;
