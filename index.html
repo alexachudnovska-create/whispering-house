@@ -8788,6 +8788,107 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   const _sg = startGame; startGame = function () { banner.style.display = 'none'; const r = _sg.apply(this, arguments); if (G) G.spect = false; return r; };
 }
 
+// ================= HOW TO PLAY: a special part for the chosen world or level =================
+{
+  // [icon, title, text] in English; translations below
+  const WR = {
+    normal: ['🏠', 'How to play in the Normal world', [
+      ['🏚️', 'Where you are', 'A big old house with a basement and an attic. It is night and the lights are off.'],
+      ['💡', 'First task', 'Find the fuse box and fix it, then the lights in the house work.'],
+      ['🎯', 'Tasks', "Find Lily's 3 treasures and bring them to the place the task names. Then get the car ready: the list is in the top left."],
+      ['🚗', 'How to escape', 'Get in the car in front of the house and drive away.'],
+      ['🙈', 'Where to hide', 'In wardrobes, under beds, behind curtains and sofas, in the bathtub and in trunks.']]],
+    halloween: ['🎃', 'How to play in the Halloween world', [
+      ['🏚️', 'Where you are', 'The same old house, but full of pumpkins, bats and spooky lights. It is dark.'],
+      ['💡', 'First task', 'Find the fuse box and fix it, then the lights in the house work.'],
+      ['🎯', 'Tasks', 'Every game is a new chapter of a Halloween story with 3 magic things to find. Bring them to the place the task names, then get the car ready.'],
+      ['🚗', 'How to escape', 'Get in the car in front of the house and drive away.'],
+      ['🙈', 'Where to hide', 'In wardrobes, under beds, behind curtains and sofas, in the bathtub and in trunks.']]],
+    summer: ['☀️', 'How to play in the Summer world', [
+      ['🏖️', 'Where you are', 'A bright beach house with a veranda on a sunny day. It has one floor: Lily\'s room, the living room, the kitchen, the bathroom, the parents\' bedroom and the playroom.'],
+      ['🎯', 'Tasks', 'Find 3 summer things from the story. The task in the top left says which room to look in. Bring them to the beach bucket on the porch.'],
+      ['🔑', 'The key', 'Then find the bike lock key.'],
+      ['🚲', 'How to escape', 'Run outside and ride away on the bicycle!'],
+      ['🧔', 'Barry', 'Barry stays inside the house, so outside you are safe. After a hunt he rests for about 5 minutes. Hide in wardrobes and under beds.']]],
+    winter: ['❄️', 'How to play in the Winter world', [
+      ['🏔️', 'Where you are', 'A snowy cabin with a fireplace and a Christmas tree. Snow is falling outside.'],
+      ['🎯', 'Tasks', 'Find 3 winter things from the story. The task in the top left says which room to look in. Bring them to the Christmas tree in the living room.'],
+      ['🔑', 'The key', 'Then find the sled rope.'],
+      ['🛷', 'How to escape', 'Run outside and ride away on the sled!'],
+      ['🧔', 'Barry', 'Barry stays inside the house, so outside you are safe. After a hunt he rests for about 5 minutes. Hide in wardrobes and under beds.']]],
+    autumn: ['🍂', 'How to play in the Autumn world', [
+      ['🌾', 'Where you are', 'A red farmhouse with pumpkins and falling leaves at sunset.'],
+      ['🎯', 'Tasks', 'Find 3 autumn things from the story. The task in the top left says which room to look in. Bring them to the harvest basket on the dining table.'],
+      ['🔑', 'The key', 'Then find the tractor key.'],
+      ['🚜', 'How to escape', 'Run outside and drive away on the tractor!'],
+      ['🧔', 'Barry', 'Barry stays inside the house, so outside you are safe. After a hunt he rests for about 5 minutes. Hide in wardrobes and under beds.']]],
+    lv2: ['🌳', 'How to play in Level 2: The Garden of Echoes', [
+      ['🌙', 'Where you are', 'An old garden at night with a lake and a pier.'],
+      ['🏮', 'Tasks', 'Light 3 magic lanterns. Then the gate to the pier opens.'],
+      ['🛶', 'How to escape', 'Find 2 oars and sail away across the lake in the boat.'],
+      ['🌿', 'Where to hide', 'Barry walks along the garden paths. Hide in the bushes, in the shed cupboard, in the barrel or in the tent.']]],
+    lv3: ['🏫', 'How to play in Level 3: The Old School', [
+      ['🌙', 'Where you are', 'You are locked in the old school at night.'],
+      ['🔑', 'Tasks', "Find the janitor's key. Switch off the alarm with the code from the blackboard."],
+      ['🪢', 'How to escape', 'Find 3 curtains, tie them into a rope and climb out of the window.'],
+      ['🗄️', 'Where to hide', 'Barry is the night guard here. Hide in the lockers.']]]
+  };
+  const TR = {
+    'How to play in the Normal world': ['Как играть в Обычном мире', 'Як грати у Звичайному світі'],
+    'How to play in the Halloween world': ['Как играть в мире Хэллоуин', 'Як грати у світі Гелловін'],
+    'How to play in the Summer world': ['Как играть в Летнем мире', 'Як грати в Літньому світі'],
+    'How to play in the Winter world': ['Как играть в Зимнем мире', 'Як грати в Зимовому світі'],
+    'How to play in the Autumn world': ['Как играть в Осеннем мире', 'Як грати в Осінньому світі'],
+    'How to play in Level 2: The Garden of Echoes': ['Как играть на уровне 2: Сад эха', 'Як грати на рівні 2: Сад луни'],
+    'How to play in Level 3: The Old School': ['Как играть на уровне 3: Старая школа', 'Як грати на рівні 3: Стара школа'],
+    'Where you are': ['Где ты', 'Де ти'],
+    'First task': ['Первое задание', 'Перше завдання'],
+    'Tasks': ['Задания', 'Завдання'],
+    'The key': ['Ключ', 'Ключ'],
+    'How to escape': ['Как сбежать', 'Як утекти'],
+    'Where to hide': ['Где прятаться', 'Де ховатися'],
+    'Barry': ['Барри', 'Баррі'],
+    'General rules': ['Общие правила', 'Загальні правила'],
+    'A big old house with a basement and an attic. It is night and the lights are off.': ['Большой старый дом с подвалом и чердаком. Сейчас ночь, и свет выключен.', 'Великий старий будинок з підвалом і горищем. Зараз ніч, і світло вимкнене.'],
+    'Find the fuse box and fix it, then the lights in the house work.': ['Найди электрощиток и почини его, тогда в доме заработает свет.', 'Знайди електрощиток і полагодь його, тоді в будинку запрацює світло.'],
+    "Find Lily's 3 treasures and bring them to the place the task names. Then get the car ready: the list is in the top left.": ['Найди 3 сокровища Лили и отнеси их туда, куда говорит задание. Потом подготовь машину: список вверху слева.', 'Знайди 3 скарби Лілі й віднеси їх туди, куди каже завдання. Потім підготуй машину: список угорі ліворуч.'],
+    'Get in the car in front of the house and drive away.': ['Сядь в машину перед домом и уезжай.', 'Сідай у машину перед будинком і їдь геть.'],
+    'In wardrobes, under beds, behind curtains and sofas, in the bathtub and in trunks.': ['В шкафах, под кроватями, за шторами и диванами, в ванне и в сундуках.', 'У шафах, під ліжками, за шторами й диванами, у ванні та в скринях.'],
+    'The same old house, but full of pumpkins, bats and spooky lights. It is dark.': ['Тот же старый дом, но в нём тыквы, летучие мыши и страшные огоньки. Темно.', 'Той самий старий будинок, але в ньому гарбузи, кажани й моторошні вогники. Темно.'],
+    'Every game is a new chapter of a Halloween story with 3 magic things to find. Bring them to the place the task names, then get the car ready.': ['Каждая игра — новая глава хэллоуинской истории, и в ней нужно найти 3 волшебные вещи. Отнеси их туда, куда говорит задание, потом подготовь машину.', 'Кожна гра — новий розділ гелловінської історії, і в ній треба знайти 3 чарівні речі. Віднеси їх туди, куди каже завдання, потім підготуй машину.'],
+    "A bright beach house with a veranda on a sunny day. It has one floor: Lily's room, the living room, the kitchen, the bathroom, the parents' bedroom and the playroom.": ['Светлый пляжный домик с верандой, солнечный день. В нём один этаж: комната Лили, гостиная, кухня, ванная, спальня родителей и игровая.', 'Світлий пляжний будиночок з верандою, сонячний день. У ньому один поверх: кімната Лілі, вітальня, кухня, ванна, спальня батьків та ігрова.'],
+    'Find 3 summer things from the story. The task in the top left says which room to look in. Bring them to the beach bucket on the porch.': ['Найди 3 летние вещи из истории. Задание вверху слева подскажет, в какой комнате искать. Отнеси их в пляжное ведёрко на крыльце.', 'Знайди 3 літні речі з історії. Завдання вгорі ліворуч підкаже, в якій кімнаті шукати. Віднеси їх у пляжне відерце на ґанку.'],
+    'Then find the bike lock key.': ['Потом найди ключ от велосипедного замка.', 'Потім знайди ключ від велосипедного замка.'],
+    'Run outside and ride away on the bicycle!': ['Выбеги на улицу и уезжай на велосипеде!', 'Вибігай надвір і їдь геть на велосипеді!'],
+    'Barry stays inside the house, so outside you are safe. After a hunt he rests for about 5 minutes. Hide in wardrobes and under beds.': ['Барри не выходит из дома, поэтому на улице ты в безопасности. После охоты он отдыхает примерно 5 минут. Прячься в шкафах и под кроватями.', 'Баррі не виходить з будинку, тому надворі ти в безпеці. Після полювання він відпочиває приблизно 5 хвилин. Ховайся в шафах і під ліжками.'],
+    'A snowy cabin with a fireplace and a Christmas tree. Snow is falling outside.': ['Заснеженная избушка с камином и ёлкой. На улице идёт снег.', 'Засніжена хатинка з каміном і ялинкою. Надворі падає сніг.'],
+    'Find 3 winter things from the story. The task in the top left says which room to look in. Bring them to the Christmas tree in the living room.': ['Найди 3 зимние вещи из истории. Задание вверху слева подскажет, в какой комнате искать. Отнеси их к ёлке в гостиной.', 'Знайди 3 зимові речі з історії. Завдання вгорі ліворуч підкаже, в якій кімнаті шукати. Віднеси їх до ялинки у вітальні.'],
+    'Then find the sled rope.': ['Потом найди верёвку для санок.', 'Потім знайди мотузку для санчат.'],
+    'Run outside and ride away on the sled!': ['Выбеги на улицу и уезжай на санках!', 'Вибігай надвір і їдь геть на санчатах!'],
+    'A red farmhouse with pumpkins and falling leaves at sunset.': ['Красный фермерский дом с тыквами и падающими листьями на закате.', 'Червоний фермерський будинок з гарбузами й опалим листям на заході сонця.'],
+    'Find 3 autumn things from the story. The task in the top left says which room to look in. Bring them to the harvest basket on the dining table.': ['Найди 3 осенние вещи из истории. Задание вверху слева подскажет, в какой комнате искать. Отнеси их в корзину с урожаем на обеденном столе.', 'Знайди 3 осінні речі з історії. Завдання вгорі ліворуч підкаже, в якій кімнаті шукати. Віднеси їх у кошик з урожаєм на обідньому столі.'],
+    'Then find the tractor key.': ['Потом найди ключ от трактора.', 'Потім знайди ключ від трактора.'],
+    'Run outside and drive away on the tractor!': ['Выбеги на улицу и уезжай на тракторе!', 'Вибігай надвір і їдь геть на тракторі!'],
+    'An old garden at night with a lake and a pier.': ['Старый ночной сад с озером и причалом.', 'Старий нічний сад з озером і причалом.'],
+    'Light 3 magic lanterns. Then the gate to the pier opens.': ['Зажги 3 волшебных фонаря, тогда откроются ворота к причалу.', 'Запали 3 чарівні ліхтарі, тоді відчиняться ворота до причалу.'],
+    'Find 2 oars and sail away across the lake in the boat.': ['Найди 2 весла и уплыви по озеру на лодке.', 'Знайди 2 весла й попливи озером на човні.'],
+    'Barry walks along the garden paths. Hide in the bushes, in the shed cupboard, in the barrel or in the tent.': ['Барри ходит по дорожкам сада. Прячься в кустах, в шкафу в сарае, в бочке или в палатке.', 'Баррі ходить доріжками саду. Ховайся в кущах, у шафі в сараї, в бочці або в наметі.'],
+    'You are locked in the old school at night.': ['Ночью ты заперта в старой школе.', 'Уночі тебе замкнули в старій школі.'],
+    "Find the janitor's key. Switch off the alarm with the code from the blackboard.": ['Найди ключ уборщика. Выключи сигнализацию кодом с доски.', 'Знайди ключ прибиральника. Вимкни сигналізацію кодом з дошки.'],
+    'Find 3 curtains, tie them into a rope and climb out of the window.': ['Найди 3 шторы, свяжи из них верёвку и вылези в окно.', 'Знайди 3 штори, зв\'яжи з них мотузку й вилізь у вікно.'],
+    'Barry is the night guard here. Hide in the lockers.': ['Здесь Барри — ночной сторож. Прячься в шкафчиках.', 'Тут Баррі — нічний сторож. Ховайся в шафках.']
+  };
+  window.XL = window.XL || {};
+  ['ru', 'uk'].forEach((lg, i) => { const o = XL[lg] = XL[lg] || {}; for (const k in TR) o[k] = TR[k][i]; });
+  const key = () => { const lv = G && G.level; if (lv === 2 || lv === 3) return 'lv' + lv; const th = (G && G.lv && G.lv.th) || META.theme; return WR[th] ? th : 'normal'; };
+  const _sr = showRules; showRules = function () {
+    _sr.apply(this, arguments);
+    try { const [ic, t, list] = WR[key()];
+      const html = `<h3 style="margin:4px 0 6px;color:#ffd27a">${ic} ${L(t)}</h3>` + list.map(([i, tt, d]) => `<div class="rule" style="background:rgba(120,80,20,.35);border:1px solid rgba(255,210,122,.35)"><span class="ic">${i}</span><div><b>${L(tt)}</b>${L(d)}</div></div>`).join('') + `<h3 style="margin:14px 0 6px;color:#d9c6ff">📜 ${L('General rules')}</h3>`;
+      $('rulesBody').insertAdjacentHTML('afterbegin', html); $('rulesBody').scrollTop = 0; } catch (e) {}
+  };
+}
+
 }
 </script>
 </body>
