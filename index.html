@@ -93,7 +93,7 @@ button{font:inherit;cursor:pointer}
 #touch{position:fixed;inset:0;z-index:6;pointer-events:none}
 #joy{position:absolute;left:24px;bottom:24px;width:130px;height:130px;border-radius:50%;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.18);pointer-events:auto}
 #knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(200,170,255,.45)}
-#look{position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto}
+#look{position:absolute;right:0;top:0;width:55%;height:100%;pointer-events:auto}#look{top:112px;height:calc(100% - 112px)}
 .tb{position:absolute;pointer-events:auto;border:2px solid var(--line);background:rgba(20,14,44,.8);color:#fff;border-radius:50%;font-weight:900}
 #tUse{right:24px;bottom:110px;width:78px;height:78px;font-size:15px}
 #tLight{right:112px;bottom:40px;width:62px;height:62px;font-size:24px}
@@ -6686,30 +6686,42 @@ $('pRestart').onclick = () => { $('pause').hidden = true; confirmBox(L('Restart 
 new MutationObserver(() => { if (!$('pause').hidden) { $('pLang').append(ls); ls.hidden = false; } else if (ls.parentElement === $('pLang')) { document.body.append(ls); ls.hidden = $('menu').hidden; } }).observe($('pause'), { attributes: true, attributeFilter: ['hidden'] });
 
 // ---------- the game reads texts aloud ----------
-const VOICE_LANG = { en: 'en-US', ru: 'ru-RU', uk: 'uk-UA', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', tr: 'tr-TR', el: 'el-GR', zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR', ar: 'ar-SA', hi: 'hi-IN' };
+const VOICE_LANG = { en: 'en-US', ru: 'ru-RU', uk: 'uk-UA', es: 'es-ES', fr: 'fr-FR', de: 'de-DE', pt: 'pt-BR', tr: 'tr-TR', el: 'el-GR', zh: 'zh-CN', ja: 'ja-JP', ko: 'ko-KR', ar: 'ar-SA', hi: 'hi-IN',
+  pl: 'pl-PL', it: 'it-IT', nl: 'nl-NL', sv: 'sv-SE', nb: 'nb-NO', da: 'da-DK', fi: 'fi-FI', cs: 'cs-CZ', sk: 'sk-SK', hu: 'hu-HU', ro: 'ro-RO', bg: 'bg-BG', sr: 'sr-RS', hr: 'hr-HR', lt: 'lt-LT', lv: 'lv-LV', et: 'et-EE', be: 'be-BY', he: 'he-IL', hy: 'hy-AM', ka: 'ka-GE', kk: 'kk-KZ', uz: 'uz-UZ', vi: 'vi-VN', id: 'id-ID', th: 'th-TH' };
 if (settings.voice === undefined) settings.voice = 'on';
-let speaking = false;
+let speaking = false, speakStart = 0;
+setInterval(() => { try { if (window.speechSynthesis && speechSynthesis.paused) speechSynthesis.resume(); } catch (e) {} }, 3000);
 function stopSpeak() { try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {} speaking = false; renderListen(); }
-function speak(text, force) {
+// iPad / iPhone only let a page talk after the first tap: say a silent word on the first touch so later lines are heard
+{ let unlocked = false; const unlock = () => { if (unlocked || !window.speechSynthesis) return; unlocked = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); speechSynthesis.getVoices(); } catch (e) {} };
+  ['touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, unlock, { capture: true })); }
+try { if (window.speechSynthesis && speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', () => speechSynthesis.getVoices()); } catch (e) {}
+function speak(text, force, queue) {
   if (!window.speechSynthesis || (settings.voice === 'off' && !force) || !text) return;
   try {
-    const clean = String(text).replace(/<br\s*\/?>/g, '. ').replace(/<[^>]+>/g, '').replace(/[🔦🧭🎮🕰️🧊🔣🪣📚🕯️👤🧔💡🪙🎯🖼️]/gu, '').replace(/\s+/g, ' ').trim();
-    speechSynthesis.cancel();
+    const clean = String(text).replace(/<br\s*\/?>/g, '. ').replace(/<[^>]+>/g, '').replace(/[🔦🧭🎮🕰️🧊🔣🪣📚🕯️👤🧔💡🪙🎯🖼️😴👂😱📍]/gu, '').replace(/\s+/g, ' ').trim();
+    if (!clean) return;
     const u = new SpeechSynthesisUtterance(clean), code = VOICE_LANG[LANG] || 'en-US';
     u.lang = code; u.rate = .95; u.pitch = 1;
-    const vs = speechSynthesis.getVoices(), v = vs.find(x => x.lang === code) || vs.find(x => x.lang && x.lang.slice(0, 2) === LANG);
+    const vs = speechSynthesis.getVoices(), v = vs.find(x => x.lang === code) || vs.find(x => x.lang && x.lang.replace('_', '-').slice(0, 2) === LANG) || (LANG === 'nb' && vs.find(x => /^no/.test(x.lang)));
     if (v) u.voice = v;
     u.volume = Math.max(.2, settings.vol);
-    u.onend = u.onerror = () => { speaking = false; renderListen(); };
-    speaking = true; renderListen(); speechSynthesis.speak(u);
+    // keep the line alive until it is finished (Safari forgets lines that are not kept, and then goes silent)
+    window.__utts = (window.__utts || []).filter(x => !x.__done); window.__utts.push(u);
+    u.onstart = () => { speakStart = Date.now(); };
+    u.onend = u.onerror = () => { u.__done = true; speaking = false; renderListen(); };
+    speaking = true; renderListen();
+    const busy = speechSynthesis.speaking || speechSynthesis.pending, stuck = busy && Date.now() - speakStart > 15000;
+    if (stuck || (busy && !queue && !speechSynthesis.pending)) { try { speechSynthesis.cancel(); } catch (e) {} setTimeout(() => { try { speechSynthesis.resume(); speechSynthesis.speak(u); speakStart = Date.now(); } catch (e) {} }, 250); }
+    else { speechSynthesis.resume(); speechSynthesis.speak(u); speakStart = Date.now(); }
   } catch (e) {}
 }
 function renderListen() { const b = $('rulesListen'); if (b) b.textContent = speaking && !$('rulesS').hidden ? '⏹ ' + L('STOP') : '🔊 ' + L('LISTEN'); }
 $('rulesListen').onclick = () => { if (speaking) { stopSpeak(); return; } audio(); speak(RULES.map(([i, t, d]) => L(t) + '. ' + L(d)).join(' '), true); };
 const _rulesOk = $('rulesOk').onclick; $('rulesOk').onclick = () => { stopSpeak(); _rulesOk(); };
 // speak each new task when it appears
-let spokenObj = '', objSpeakT = 0;
-setInterval(() => { if (mode !== 'game' || !G || !$('modal').hidden || !$('pause').hidden) return; const o = L(objective(), G && G.clues ? Object.keys(G.clues).length : 0); if (o !== spokenObj) { objSpeakT += .5; if (objSpeakT >= 1.5) { spokenObj = o; objSpeakT = 0; speak(o); } } else objSpeakT = 0; }, 500);
+let spokenObj = '', objSpeakT = 0, objAgainT = 0;
+setInterval(() => { if (mode !== 'game' || !G || !$('modal').hidden || !$('pause').hidden) return; const o = L(objective(), G && G.clues ? Object.keys(G.clues).length : 0); if (o !== spokenObj) { objSpeakT += .5; if (objSpeakT >= 1.5) { spokenObj = o; objSpeakT = 0; objAgainT = 0; speak(o); } } else { objSpeakT = 0; objAgainT += .5; if (objAgainT >= 60) { objAgainT = 0; speak(o, false, true); } } }, 500);
 function renderVoice() { document.querySelectorAll('#sVoice button').forEach(b => { b.classList.toggle('on', b.dataset.v === settings.voice); b.onclick = () => { settings.voice = b.dataset.v; renderVoice(); saveMeta(); if (b.dataset.v === 'on') speak(L('Voice') + ': ' + L('On')); else stopSpeak(); }; }); }
 renderVoice(); renderListen();
 const _applyLang = applyLang; applyLang = function () { _applyLang(); renderListen(); };
@@ -7442,7 +7454,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     hemi.intensity = on ? .8 : base.hemi; scene.fog.density = on ? .012 : base.fog; renderer.toneMappingExposure = on ? 1.2 : base.exp; moon.intensity = on ? base.moon * 1.6 : base.moon;
     if (typeof toast === 'function') toast(on ? '💡 Lights ON: the flashlight battery is not used' : '🌑 Lights OFF');
   };
-  $('lightsBtn').onclick = e => { e.stopPropagation(); setHouseLights(!HOUSE_LIGHTS); };
+  $('lightsBtn').onclick = e => { e.stopPropagation(); e.currentTarget.blur(); setHouseLights(!HOUSE_LIGHTS); };
   addEventListener('keydown', e => { if ((e.key === 'l' || e.key === 'L' || e.key === 'д' || e.key === 'Д') && mode === 'game') setHouseLights(!HOUSE_LIGHTS); });
 }
 
@@ -7450,21 +7462,23 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
 {
   let muted = false; try { muted = localStorage.getItem('twh_mute') === '1'; } catch (e) {}
   const apply = () => { $('muteBtn').textContent = muted ? '🔇' : '🔊'; if (master && AC) master.gain.setTargetAtTime(muted ? 0 : settings.vol, AC.currentTime, .05); };
-  window.toggleMute = () => { muted = !muted; try { localStorage.setItem('twh_mute', muted ? '1' : '0'); } catch (e) {} apply(); if (typeof toast === 'function') toast(muted ? '🔇 Sound OFF' : '🔊 Sound ON'); };
-  $('muteBtn').onclick = e => { e.stopPropagation(); toggleMute(); };
+  window.toggleMute = () => { muted = !muted; window.__muted = muted; try { localStorage.setItem('twh_mute', muted ? '1' : '0'); } catch (e) {} apply(); if (typeof toast === 'function') toast(muted ? '🔇 Sound OFF' : '🔊 Sound ON'); };
+  $('muteBtn').onclick = e => { e.stopPropagation(); e.currentTarget.blur(); toggleMute(); };
   addEventListener('keydown', e => { if ((e.key === 'm' || e.key === 'M' || e.key === 'ь' || e.key === 'Ь') && mode === 'game') toggleMute(); });
   setInterval(() => { if (muted && master && master.gain.value > .001) apply(); }, 500); // keep quiet even after the sound restarts
-  apply();
+  window.__muted = muted; apply();
 }
 
 // ================= VOICE ON / OFF (the voice that reads the text aloud) =================
 {
   const draw = () => { $('voiceBtn').textContent = settings.voice === 'off' ? '🤐' : '🗣️'; $('voiceBtn').classList.toggle('on', settings.voice !== 'off'); };
-  window.toggleVoice = () => { settings.voice = settings.voice === 'off' ? 'on' : 'off'; saveMeta(); if (settings.voice === 'off') stopSpeak(); draw(); if (typeof renderVoice === 'function') try { renderVoice(); } catch (e) {} toast(settings.voice === 'off' ? '🤐 ' + L('Voice OFF') : '🗣️ ' + L('Voice ON: the text will be read aloud')); };
-  $('voiceBtn').onclick = e => { e.stopPropagation(); toggleVoice(); };
+  window.toggleVoice = () => { settings.voice = settings.voice === 'off' ? 'on' : 'off'; saveMeta(); if (settings.voice === 'off') stopSpeak(); draw(); if (typeof renderVoice === 'function') try { renderVoice(); } catch (e) {} toast(settings.voice === 'off' ? '🤐 ' + L('Voice OFF') : '🗣️ ' + L('Voice ON: the text will be read aloud')); if (settings.voice !== 'off') { try { speak(L('Voice ON: the text will be read aloud') + '. ' + (typeof objective === 'function' && G ? L(objective(), G.clues ? Object.keys(G.clues).length : 0) : '')); } catch (e) {} } };
+  $('voiceBtn').onclick = e => { e.stopPropagation(); e.currentTarget.blur(); toggleVoice(); };
   addEventListener('keydown', e => { if ((e.key === 'v' || e.key === 'V' || e.key === 'м' || e.key === 'М') && mode === 'game') toggleVoice(); });
   draw(); setInterval(draw, 1000);
 }
+
+['lightsBtn','muteBtn','voiceBtn'].forEach(id => { const b = $(id); if (b) { b.tabIndex = -1; b.addEventListener('mousedown', e => e.preventDefault()); b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); }); } });
 
 // ================= LIVES, THE CAR AND THE ENDING IN ANOTHER WORLD =================
 {
@@ -7719,12 +7733,19 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   // finishing a task gives you 2 calm minutes again
   const _give = Gx.give; Gx.give = function (id) { const r = _give.apply(this, arguments); if (BU.state === 'away' && id !== 'pudding' && BU.next < 60) BU.next = 60; return r; };
   const _start = startGame; startGame = function () { const r = _start.apply(this, arguments); BU.next = DF().calm; BU.grace = 0; return r; };
+  let saidState = '', said10 = false;
   setInterval(() => { const el = $('huntT');
     if (mode !== 'game' || !G || G.flags.ended || B.friend || !G.flags.entered) { el.textContent = ''; return; }
     const where = () => { const r = roomAt(BU.x, BU.y + .1, BU.z), d = Math.round(Math.hypot(BU.x - P.x, BU.z - P.z, (BU.y - P.y) * 1.5)); return '  📍 ' + L(ROOMNAME[r] || r || '') + ' · ' + d + ' m'; };
     if (BU.state === 'away') { el.className = ''; el.textContent = '😴 ' + L('Barry is sleeping upstairs. He wakes up in {0}', fmt(BU.next)) + (window.__barryWalk ? (() => { const w = __barryWalk, r = roomAt(w.x, w.y + .1, w.z); return '  📍 ' + L(ROOMNAME[r] || r || '') + ' · ' + Math.round(Math.hypot(w.x - P.x, w.z - P.z, (w.y - P.y) * 1.5)) + ' m'; })() : ''); }
     else if (BU.grace > 0) { el.className = 'go'; el.textContent = '👂 ' + L('Barry is coming! Hide: {0}', fmt(BU.grace)) + where(); }
     else { el.className = 'go'; el.textContent = '😱 ' + L('Barry is searching for you!') + where(); }
+    // read Barry news aloud once when it changes (and 10 seconds before he wakes up)
+    const st = BU.state === 'away' ? 'away' : BU.grace > 0 ? 'grace' : 'hunt';
+    if (st !== saidState) { const first = !saidState; saidState = st; said10 = false;
+      if (st === 'away') speak(L('Barry is sleeping upstairs. He wakes up in {0}', fmt(BU.next)), false, first);
+      else if (st === 'hunt') speak(L('Barry is searching for you!'), false, false); }
+    if (st === 'away' && BU.next <= 10 && BU.next > 8 && !said10) { said10 = true; speak(L('Barry is sleeping upstairs. He wakes up in {0}', fmt(BU.next))); }
   }, 250);
 }
 
