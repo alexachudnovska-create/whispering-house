@@ -6893,7 +6893,7 @@ function butMove(tx, ty, tz, sp, dt, free) {
   if (free) BU.y += (ty - BU.y) * Math.min(1, dt * 3);
   return Math.hypot(tx - BU.x, tz - BU.z) + Math.abs(ty - BU.y);
 }
-function followPath(sp, dt) { if (!BU.path.length) return true; const n = BW[BU.path[0]], prevK = BU.prevK, ladder = (BU.path[0] === 'LTp' && prevK === 'LBt') || (BU.path[0] === 'LBt' && prevK === 'LTp'); if (butMove(n[0], n[1], n[2], sp, dt, ladder) < .35) { BU.prevK = BU.path.shift(); } return !BU.path.length; }
+function followPath(sp, dt) { if (!BU.path.length) return true; const n = BW[BU.path[0]], prevK = BU.prevK, ladder = (BU.path[0] === 'LTp' && prevK === 'LBt') || (BU.path[0] === 'LBt' && prevK === 'LTp'); const r = butMove(n[0], n[1], n[2], sp, dt, ladder); if (r < .35 || (Math.hypot(n[0] - BU.x, n[2] - BU.z) < .3 && Math.abs(n[1] - BU.y) < 1.2)) { BU.prevK = BU.path.shift(); } return !BU.path.length; }
 function butlerLogic(dt) {
   if (G.flags.ended || !G.flags.entered) return;
   const sameFloor = Math.abs(P.y - BU.y) < 2, d = Math.hypot(P.x - BU.x, P.z - BU.z), d3 = Math.hypot(d, (P.y - BU.y) * 1.5);
@@ -7003,6 +7003,19 @@ document.addEventListener('pointerlockchange', () => { if (!document.pointerLock
     if (B.friend) { if (BU.state !== 'away') { BU.state = 'away'; BU.next = 1e9; $('warn').hidden = true; } return; }
     if (BU.state === 'away' && BU.next <= dt) { BU.x = CW.x; BU.y = CW.y; BU.z = CW.z; }
     const was = BU.state; _bl(dt);
+    // after the hunt Barry walks back upstairs to his bed (not to the fireplace)
+    if (was !== 'leave' && BU.state === 'leave') { const sk = nearK(SLEEP[0], SLEEPY, SLEEP[1]); BU.path = (bwPath(bnearB(), sk) || []).slice(1); }
+    // never stuck: if he hardly moves for 3 seconds (on the stairs or in a corner), help him to the next step of his way
+    if (BU.state !== 'away' && !(BU.look > 0)) { const S = BU.__st || (BU.__st = { x: BU.x, y: BU.y, z: BU.z, t: 0 }); S.t += dt;
+      if (S.t >= 3) { const moved = Math.hypot(BU.x - S.x, BU.z - S.z) + Math.abs(BU.y - S.y);
+        if (moved < .5) {
+          if (BU.path && BU.path.length) { const n = BW[BU.path[0]]; BU.x = n[0]; BU.y = n[1]; BU.z = n[2]; BU.prevK = BU.path.shift(); }
+          else if (BU.state === 'leave') { BU.state = 'away'; BU.next = rnd(40, 70); $('warn').hidden = true; }
+          else if (BU.state === 'chase') { BU.state = 'patrol'; BU.path = []; BU.look = 1; }
+          else { const k = nearK(BU.x, BU.y, BU.z), n = BW[k]; BU.x = n[0]; BU.y = n[1]; BU.z = n[2]; BU.path = []; }
+        }
+        S.x = BU.x; S.y = BU.y; S.z = BU.z; S.t = 0; } }
+    else if (BU.__st) BU.__st.t = 0;
     if (was === 'away' && BU.state !== 'away') { BU.x = CW.x; BU.y = CW.y; BU.z = CW.z; BU.path = []; barrySay('FEE-FI-FO-FUM! I HEAR A LITTLE GUEST!', true);
       const bn = $('wakeBanner'); bn.textContent = '😱 ' + L('BARRY WOKE UP! HIDE!'); bn.hidden = false; setTimeout(() => bn.hidden = true, 3500); SFX.tone(70, 'sawtooth', 1.2, .7, null, 40); SFX.tone(110, 'square', .9, .4, null, 60); SFX.noise(1.2, 120, 1, .8, new THREE.Vector3(BU.x, 2, BU.z), 'lowpass'); }
   };
