@@ -454,9 +454,11 @@ function wrap(x, text, w) { const out = []; for (const para of String(text).spli
 
 $('save').onclick = async () => { sel = null; render(); const c = await renderCanvas(1), name = (B.name || 'my-aesthetic').replace(/[^\p{L}\p{N} _-]/gu, '').trim() || 'my-aesthetic';
   const blob = await new Promise(r => c.toBlob(r, 'image/png')); const file = new File([blob], name + '.png', { type: 'image/png' });
+  if (DL) { try { await DL.save({ filename: name + '.png', data: blob }); toast(t('saved')); } catch (e) {} return; }
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast(t('saved')); };
 
+let DL = null; try { if (window.claude && claude.use) claude.use('downloads').then(d => { DL = d; }).catch(() => {}); } catch (e) {}
 applyLang();
 </script>
 </body>
