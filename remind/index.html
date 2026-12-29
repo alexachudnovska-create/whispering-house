@@ -107,6 +107,20 @@ h2 small{font-family:Montserrat;font-size:12px;color:var(--soft);font-weight:400
 .viewer div{color:#fff;text-align:center;margin-top:10px}
 .sw{display:flex;align-items:center;gap:10px;background:#f6f3fb;border-radius:16px;padding:12px 14px;font-size:15px}
 .sw input{width:22px;height:22px;accent-color:var(--violet)}
+.hcard{background:#fff;border-radius:22px;padding:10px;box-shadow:var(--sh)}
+.house{width:100%;display:block;border-radius:16px}
+.hnext{font-size:13px;color:var(--soft);padding:10px 6px 4px}
+.bar{height:8px;background:#f0ecfb;border-radius:4px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--violet));border-radius:4px}
+.snd{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 4px 4px;font-size:13px;color:var(--soft)}
+.snd button{padding:8px 12px;border-radius:16px;background:#f6f3fb;font-size:13px;color:var(--ink)}
+.snd button.on{background:var(--ink);color:#fff}
+.house .tw{animation:twk 2s ease-in-out infinite}@keyframes twk{50%{opacity:.2}}
+.house .cloud{animation:cl 18s linear infinite}@keyframes cl{from{transform:translateX(-120px)}to{transform:translateX(420px)}}
+.house .float{animation:fl 4s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-8px)}}
+.house .swing{transform-box:fill-box;transform-origin:50% -700%;animation:sw 2.4s ease-in-out infinite}@keyframes sw{50%{transform:rotate(14deg)}0%,100%{transform:rotate(-14deg)}}
+.house .tail{transform-box:fill-box;transform-origin:0 100%;animation:tl 1.2s ease-in-out infinite}@keyframes tl{50%{transform:rotate(18deg)}}
+.house .smoke{animation:sm 2.4s ease-out infinite;opacity:0}@keyframes sm{0%{opacity:.8;transform:translateY(6px) scale(.6)}100%{opacity:0;transform:translateY(-14px) scale(1.4)}}
 </style>
 </head>
 <body>
@@ -120,6 +134,7 @@ h2 small{font-family:Montserrat;font-size:12px;color:var(--soft);font-weight:400
   <div class="tip hidden" id="tip"><span>💡</span><span data-t="tip"></span><button id="tipX">✕</button></div>
   <div class="chips" id="chips"></div>
   <div id="list"></div>
+  <div id="houseBox"></div>
 </div>
 <input type="file" id="cam" accept="image/*" capture="environment" style="display:none">
 <button class="fab" id="add"><b>+</b><span data-t="new"></span></button>
@@ -169,14 +184,15 @@ function render() { document.querySelectorAll('[data-t]').forEach(e => e.textCon
   if (PROOFS.length && filter === 'all') { const h = document.createElement('h2'); h.innerHTML = `📸 ${esc(t('diary'))} <small>${PROOFS.length}</small>`; list.appendChild(h); const g = document.createElement('div'); g.className = 'diary';
     PROOFS.slice().reverse().slice(0, 30).forEach((p, i) => { const f = document.createElement('figure'); f.style.setProperty('--r', ((i * 37) % 7 - 3) + 'deg'); const dt = new Date(p.at); f.innerHTML = `<img src="${p.photo}"><figcaption></figcaption>`; f.querySelector('figcaption').textContent = ((CATS.find(x => x[0] === p.cat) || CATS[7])[1]) + ' ' + p.text + ' · ' + dt.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }); f.onclick = () => viewer(p.photo, p.text); g.appendChild(f); });
     list.appendChild(g); }
-  $('stStars').textContent = STARS;
+  $('stStars').textContent = STARS; renderHouse();
   const now = new Date(); $('stToday').textContent = R.filter(r => !r.done && r.date === dayKey(now)).length; }
 function card(r) { const [k, e, c] = CATS.find(x => x[0] === r.cat) || CATS[7], w = when(r), d = document.createElement('div'); d.className = 'card' + (r.done ? ' done' : '') + (group(r) === 'late' ? ' late' : ''); d.style.setProperty('--c', c);
   const whenTxt = w ? w.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + pad(w.getHours()) + ':' + pad(w.getMinutes()) : t('noDate');
   d.innerHTML = `<button class="chk">${r.done ? '✓' : ''}</button>${r.photo && r.done ? '<img class="thumb" src="' + r.photo + '">' : '<span class="ic">' + e + '</span>'}<div class="txt"><b>${esc(r.text)}</b><span>${esc(whenTxt)}${r.rep && r.rep !== 'never' ? ' · 🔁 ' + esc(t(r.rep)) : ''}${r.proof !== false && !r.done ? ' · 📸' : ''}${w && !r.done ? ' · <span class="left">' + esc(leftText(w - new Date())) + '</span>' : ''}</span></div>${w && !r.done ? '<button class="mini cal" title="' + esc(t('toCal')) + '">📅</button>' : ''}<button class="mini ed">✏️</button>`;
   d.querySelector('.chk').onclick = ev => toggle(r, ev); const th = d.querySelector('.thumb'); if (th) th.onclick = () => viewer(r.photo, r.text); d.querySelector('.ed').onclick = () => editor(r); const cb = d.querySelector('.cal'); if (cb) cb.onclick = () => toCalendar(r);
   return d; }
-function finish(r, ev, photo) { if (photo) { PROOFS.push({ text: r.text, cat: r.cat, at: Date.now(), photo }); if (PROOFS.length > 60) PROOFS.shift(); STARS++; saveProofs(); r.photo = photo; }
+function finish(r, ev, photo) { if (photo) { PROOFS.push({ text: r.text, cat: r.cat, at: Date.now(), photo }); if (PROOFS.length > 60) PROOFS.shift(); STARS++; saveProofs(); r.photo = photo; const u = UNLOCKS.find(x => x[0] === STARS); if (u) setTimeout(() => toast(hw('unlocked') + ' ' + u[2]), 1800); }
+  pop();
   if (r.rep && r.rep !== 'never' && r.date) next(r); else r.done = true; save(); confetti(ev); toast(photo ? t('starPlus') : t('great')); render(); }
 function toggle(r, ev) { if (!r.done && r.proof !== false) { proof(r, ev); return; } if (r.done) { r.done = false; save(); render(); return; } finish(r, ev); }
 function toggleOld(r, ev) { if (!r.done && r.rep && r.rep !== 'never' && r.date) { next(r); confetti(ev); toast(t('great')); } else { r.done = !r.done; if (r.done) { confetti(ev); toast(t('great')); } } save(); render(); }
@@ -213,7 +229,7 @@ function proof(r, ev) { closeSheet(); const [k, e] = CATS.find(x => x[0] === r.c
     if ($('pTake')) $('pTake').onclick = take; if ($('pAgain')) $('pAgain').onclick = take;
     if ($('pLater')) $('pLater').onclick = () => { closeSheet(); toast(t('noProof')); };
     if ($('pSend')) $('pSend').onclick = () => { closeSheet(); finish(r, ev, photo); }; };
-  $('cam').onchange = async () => { const f = $('cam').files[0]; if (!f) return; photo = await shrink(f); draw(); };
+  $('cam').onchange = async () => { const f = $('cam').files[0]; if (!f) return; if (f.lastModified && Date.now() - f.lastModified > 15 * 60000) { toast(hw('tooOld')); return; } photo = await shrink(f); draw(); };
   document.body.append(sh, s); draw(); }
 function shrink(f) { return new Promise(res => { const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => { const m = 420, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); res(c.toDataURL('image/jpeg', .7)); }; im.onerror = () => res(null); im.src = rd.result; }; rd.readAsDataURL(f); }); }
 function viewer(src, txt) { const v = document.createElement('div'); v.className = 'viewer'; v.innerHTML = `<div><img src="${src}"><div></div></div>`; v.querySelector('div div').textContent = txt; v.onclick = () => v.remove(); document.body.appendChild(v); }
@@ -247,6 +263,60 @@ async function toCalendar(r) { const w = when(r), e2 = new Date(w.getTime() + 30
   const blob = new Blob([ics], { type: 'text/calendar' }), name = 'reminder.ics';
   if (DL) { try { await DL.save({ filename: name, data: blob }); toast(t('calOk')); } catch (x) {} return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); toast(t('calOk')); }
+
+// ================= 🏡 my little house: things appear for stars =================
+const UNLOCKS = [[1, 'flowers', '🌷'], [2, 'lamp', '💡'], [3, 'cat', '🐈'], [5, 'tree', '🌳'], [7, 'swing', '🪢'], [10, 'smoke', '🔥'], [13, 'rainbow', '🌈'], [16, 'garden', '🌻'], [20, 'dog', '🐶'], [25, 'balloon', '🎈'], [30, 'castle', '🏰']];
+const HW = { en: { house: 'My little house', next: 'Next', at: 'at', all: 'You unlocked everything! 🏆', sounds: 'Cozy sounds', off: 'Off', rain: 'Rain', fire: 'Fireplace', waves: 'Waves', birds: 'Birds', tooOld: 'This photo is old 🙈 Take a new one right now', unlocked: 'New in your house:' },
+  ru: { house: 'Мой домик', next: 'Дальше', at: 'за', all: 'Ты открыла всё! 🏆', sounds: 'Уютные звуки', off: 'Тишина', rain: 'Дождь', fire: 'Камин', waves: 'Волны', birds: 'Птички', tooOld: 'Это старое фото 🙈 Сфотографируй прямо сейчас', unlocked: 'Новое в домике:' },
+  uk: { house: 'Мій будиночок', next: 'Далі', at: 'за', all: 'Ти відкрила все! 🏆', sounds: 'Затишні звуки', off: 'Тиша', rain: 'Дощ', fire: 'Камін', waves: 'Хвилі', birds: 'Пташки', tooOld: 'Це старе фото 🙈 Сфотографуй просто зараз', unlocked: 'Нове в будиночку:' } };
+const hw = k => (HW[LANG] && HW[LANG][k]) || HW.en[k];
+const has = k => { const u = UNLOCKS.find(x => x[1] === k); return u && STARS >= u[0]; };
+function houseSVG() { const night = (() => { const h = new Date().getHours(); return h >= 20 || h < 7; })();
+  const sky = night ? ['#2b2d5c', '#5a4f8f'] : ['#bfe3ff', '#ffe9f2'];
+  let g = `<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient><radialGradient id="lg"><stop offset="0" stop-color="#fff3b0" stop-opacity=".9"/><stop offset="1" stop-color="#fff3b0" stop-opacity="0"/></radialGradient></defs>`;
+  g += `<rect width="400" height="220" fill="url(#sk)"/>`;
+  if (night) { g += `<circle cx="330" cy="40" r="16" fill="#fff6c9"/><circle cx="337" cy="35" r="14" fill="${sky[0]}"/>`; for (let i = 0; i < 14; i++) g += `<circle cx="${(i * 71) % 390 + 5}" cy="${(i * 37) % 90 + 8}" r="1.4" fill="#fff" class="tw" style="animation-delay:${i * .3}s"/>`; }
+  else g += `<circle cx="340" cy="42" r="18" fill="#ffd66b"/><g fill="#fff" opacity=".9" class="cloud"><ellipse cx="80" cy="40" rx="26" ry="10"/><ellipse cx="98" cy="34" rx="16" ry="10"/></g>`;
+  if (has('rainbow')) g += `<g fill="none" stroke-width="7" opacity=".55">${['#ff8fab', '#ffc86b', '#fff08a', '#9be59b', '#8fc8ff', '#c5a3ff'].map((c, i) => `<path d="M 230 150 A ${70 - i * 7} ${70 - i * 7} 0 0 1 ${370 - i * 14} 150" stroke="${c}" transform="translate(${i * 7} 0)"/>`).join('')}</g>`;
+  if (has('balloon')) g += `<g class="float"><line x1="60" y1="70" x2="62" y2="110" stroke="#888" stroke-width="1"/><ellipse cx="60" cy="58" rx="11" ry="14" fill="#ff7aa8"/><ellipse cx="78" cy="64" rx="9" ry="12" fill="#8fc8ff"/><line x1="78" y1="76" x2="64" y2="110" stroke="#888" stroke-width="1"/></g>`;
+  if (has('castle')) g += `<g transform="translate(300 96)" fill="#e9dff5" stroke="#b9a6dd"><rect x="0" y="20" width="60" height="44"/><rect x="-6" y="6" width="16" height="58"/><rect x="50" y="6" width="16" height="58"/><path d="M-8 6 L2 -10 L12 6 Z M48 6 L58 -10 L68 6 Z" fill="#f28ab2"/><rect x="24" y="40" width="12" height="24" rx="6" fill="#b9a6dd"/></g>`;
+  g += `<rect y="165" width="400" height="55" fill="${night ? '#3d6b4f' : '#9ad79b'}"/><path d="M0 168 Q100 155 200 168 T400 166 V175 H0Z" fill="${night ? '#4c7d5e' : '#b5e6a8'}"/>`;
+  if (has('tree')) g += `<g transform="translate(40 100)"><rect x="12" y="40" width="10" height="30" fill="#9c6b4a"/><circle cx="17" cy="30" r="24" fill="#6cc27a"/><circle cx="4" cy="40" r="14" fill="#7fd18c"/><circle cx="30" cy="40" r="14" fill="#5fb36e"/></g>`;
+  if (has('swing')) g += `<g transform="translate(50 132)"><line x1="0" y1="0" x2="2" y2="28" stroke="#9c6b4a" stroke-width="1.5"/><line x1="18" y1="0" x2="16" y2="28" stroke="#9c6b4a" stroke-width="1.5"/><rect x="-2" y="28" width="22" height="4" rx="2" fill="#f28ab2" class="swing"/></g>`;
+  // the house
+  g += `<g transform="translate(140 70)"><rect x="0" y="50" width="120" height="85" rx="6" fill="#fff4e6" stroke="#e7cdb3" stroke-width="2"/>
+    <path d="M-12 56 L60 0 L132 56 Z" fill="#f28ab2"/><path d="M-12 56 L60 0 L132 56" fill="none" stroke="#d96a95" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="88" y="10" width="14" height="26" fill="#c98d7d"/>
+    <rect x="48" y="90" width="26" height="45" rx="13" fill="#b98be8"/><circle cx="68" cy="114" r="2.4" fill="#fff"/>
+    <rect x="12" y="72" width="26" height="24" rx="4" fill="${has('lamp') || night ? '#ffe58a' : '#cfe9ff'}" stroke="#e7cdb3" stroke-width="2"/><rect x="84" y="72" width="26" height="24" rx="4" fill="${has('lamp') ? '#ffe58a' : '#cfe9ff'}" stroke="#e7cdb3" stroke-width="2"/>
+    <path d="M25 72 V96 M12 84 H38 M97 72 V96 M84 84 H110" stroke="#e7cdb3" stroke-width="2"/>
+    ${has('lamp') ? '<circle cx="97" cy="84" r="26" fill="url(#lg)"/>' : ''}
+    ${has('flowers') ? '<g transform="translate(10 96)"><rect x="0" y="0" width="30" height="7" rx="2" fill="#c98d7d"/><circle cx="6" cy="-2" r="4" fill="#ff7aa8"/><circle cx="15" cy="-3" r="4" fill="#ffd66b"/><circle cx="24" cy="-2" r="4" fill="#ff9ec4"/></g>' : ''}
+    ${has('cat') ? '<g transform="translate(20 30)"><ellipse cx="10" cy="14" rx="11" ry="7" fill="#7a6a6a"/><circle cx="2" cy="6" r="6" fill="#7a6a6a"/><path d="M-3 2 L-2 -5 L2 0 Z M3 0 L7 -5 L7 2 Z" fill="#7a6a6a"/><path d="M20 14 q8 -4 6 -12" stroke="#7a6a6a" stroke-width="3" fill="none" class="tail"/><circle cx="0" cy="6" r="1" fill="#fff"/><circle cx="4" cy="6" r="1" fill="#fff"/></g>' : ''}
+    ${has('smoke') ? '<g fill="#fff" opacity=".8"><circle cx="95" cy="2" r="5" class="smoke"/><circle cx="99" cy="-8" r="6" class="smoke" style="animation-delay:.8s"/><circle cx="94" cy="-18" r="7" class="smoke" style="animation-delay:1.6s"/></g>' : ''}</g>`;
+  if (has('garden')) for (let i = 0; i < 9; i++) { const x = 280 + (i % 5) * 22 - (i > 4 ? 11 : 0), y = 182 + (i > 4 ? 14 : 0); g += `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 12}" stroke="#4f9a5a" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5" fill="${['#ffd66b', '#ff7aa8', '#c5a3ff'][i % 3]}"/><circle cx="${x}" cy="${y}" r="2" fill="#9c6b4a"/>`; }
+  if (has('dog')) g += `<g transform="translate(110 180)"><ellipse cx="12" cy="8" rx="13" ry="7" fill="#d9a066"/><circle cx="25" cy="2" r="7" fill="#d9a066"/><ellipse cx="29" cy="0" rx="3" ry="6" fill="#a8743f"/><circle cx="27" cy="1" r="1.2" fill="#3a3150"/><path d="M0 6 q-7 -6 -4 -12" stroke="#d9a066" stroke-width="3" fill="none" class="tail"/></g>`;
+  return `<svg viewBox="0 0 400 220" class="house">${g}</svg>`; }
+function renderHouse() { const box = $('houseBox'); if (!box) return; const nxt = UNLOCKS.find(u => STARS < u[0]);
+  box.innerHTML = `<h2>🏡 ${esc(hw('house'))} <small>⭐ ${STARS}</small></h2><div class="hcard">${houseSVG()}<div class="hnext">${nxt ? `${esc(hw('next'))}: ${nxt[2]} ${esc(hw('at'))} ${nxt[0]} ⭐ <div class="bar"><i style="width:${Math.min(100, STARS / nxt[0] * 100)}%"></i></div>` : esc(hw('all'))}</div>
+    <div class="snd"><span>🎧 ${esc(hw('sounds'))}:</span>${[['off', '🔇'], ['rain', '🌧️'], ['fire', '🔥'], ['waves', '🌊'], ['birds', '🐦']].map(([k, e]) => `<button data-s="${k}" class="${(AMB.kind || 'off') === k ? 'on' : ''}">${e} ${esc(hw(k))}</button>`).join('')}</div></div>`;
+  box.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { ambient(b.dataset.s); renderHouse(); }); }
+
+// ================= 🎧 cozy sounds (made by the browser, no files) =================
+const AMB = { kind: 'off', nodes: [], timer: 0 };
+function actx() { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; }
+function noiseBuf(a, brown) { const b = a.createBuffer(1, a.sampleRate * 2, a.sampleRate), d = b.getChannelData(0); let last = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; if (brown) { last = (last + .02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w; } return b; }
+function ambient(kind) { try { AMB.nodes.forEach(n => { try { n.stop ? n.stop() : n.disconnect(); } catch (e) {} }); } catch (e) {} AMB.nodes = []; clearInterval(AMB.timer); AMB.kind = kind; try { localStorage.setItem('nz_amb', kind); } catch (e) {}
+  if (kind === 'off') return; const a = actx(), out = a.createGain(); out.gain.value = .0; out.gain.linearRampToValueAtTime(1, a.currentTime + 1.5); out.connect(a.destination); AMB.nodes.push(out);
+  const src = (brown, f, type, vol) => { const s = a.createBufferSource(); s.buffer = noiseBuf(a, brown); s.loop = true; const fl = a.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = a.createGain(); g.gain.value = vol; s.connect(fl); fl.connect(g); g.connect(out); s.start(); AMB.nodes.push(s); return g; };
+  const blip = (f, dur, vol, type) => { const o = a.createOscillator(), g = a.createGain(), t0 = a.currentTime; o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur); o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + dur); return o; };
+  if (kind === 'rain') { src(false, 1800, 'lowpass', .22); src(false, 6000, 'highpass', .04); AMB.timer = setInterval(() => { for (let i = 0; i < 3; i++) setTimeout(() => blip(1500 + Math.random() * 2500, .05, .05), Math.random() * 400); }, 420); }
+  if (kind === 'fire') { src(true, 500, 'lowpass', .5); AMB.timer = setInterval(() => { if (Math.random() < .7) { const n = a.createBufferSource(); n.buffer = noiseBuf(a); const g = a.createGain(), t0 = a.currentTime; g.gain.setValueAtTime(.25 * Math.random(), t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + .04); const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 2000 + Math.random() * 2000; n.connect(f); f.connect(g); g.connect(out); n.start(t0); n.stop(t0 + .05); } }, 160); }
+  if (kind === 'waves') { const g = src(true, 900, 'lowpass', .0); let up = true; const swell = () => { const t0 = a.currentTime; g.gain.cancelScheduledValues(t0); g.gain.setValueAtTime(g.gain.value, t0); g.gain.linearRampToValueAtTime(up ? .8 : .08, t0 + 3.5); up = !up; }; swell(); AMB.timer = setInterval(swell, 3600); }
+  if (kind === 'birds') { src(false, 300, 'lowpass', .03); AMB.timer = setInterval(() => { if (Math.random() < .55) { const base = 2200 + Math.random() * 1600, n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) setTimeout(() => { const o = blip(base, .12, .06); o.frequency.exponentialRampToValueAtTime(base * (1.3 + Math.random() * .4), a.currentTime + .1); }, i * 140); } }, 900); } }
+// little satisfying sounds
+function pop() { try { const a = actx(), t0 = a.currentTime, o = a.createOscillator(), g = a.createGain(); o.frequency.setValueAtTime(420, t0); o.frequency.exponentialRampToValueAtTime(900, t0 + .08); g.gain.setValueAtTime(.3, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + .15); o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0 + .16);
+  [1319, 1760].forEach((f, i) => { const o2 = a.createOscillator(), g2 = a.createGain(); o2.frequency.value = f; g2.gain.setValueAtTime(.0001, t0 + .12 + i * .1); g2.gain.linearRampToValueAtTime(.15, t0 + .14 + i * .1); g2.gain.exponentialRampToValueAtTime(.0001, t0 + .6 + i * .1); o2.connect(g2); g2.connect(a.destination); o2.start(t0 + .12 + i * .1); o2.stop(t0 + .7 + i * .1); }); } catch (e) {} }
 
 // ---------------------------------------------------------- start
 $('lang').onchange = e => { LANG = e.target.value; try { localStorage.setItem('nz_lang', LANG); } catch (x) {} render(); };
