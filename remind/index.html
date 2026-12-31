@@ -144,6 +144,36 @@ h2 small{font-family:Montserrat;font-size:12px;color:var(--soft);font-weight:400
 .mv .two{display:flex;gap:10px;flex-wrap:wrap}
 .mv .two button{flex:1;min-width:150px;padding:14px;border-radius:16px;background:#f6f3fb;font-weight:600;font-size:15px}
 .mv .two button:first-child{background:linear-gradient(135deg,#ffe3ef,#ece4ff)}
+#login{position:fixed;inset:0;z-index:70;background:linear-gradient(160deg,#fdf2f8,#eef2ff);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:40px 16px}
+.lgcard{background:#fff;border-radius:30px;box-shadow:0 20px 60px rgba(90,70,140,.18);padding:30px 24px;width:min(460px,100%);text-align:center}
+.lglogo{font-size:54px;animation:ring 2.8s ease-in-out infinite}
+.lgt{font-size:34px;margin:6px 0}
+.lgs{color:var(--soft);margin:6px 0 18px;font-size:15px}
+.lgs b{color:var(--ink);font-size:20px}
+.lgbtn{width:100%;display:flex;align-items:center;gap:14px;border:2px solid var(--line);border-radius:18px;padding:14px 18px;margin-bottom:12px;font-size:17px;background:#fff;text-align:left}
+.lgbtn .av{font-size:28px;width:36px;text-align:center}
+.lgbtn b{font-weight:700}
+.lgbtn:active{background:#f6f3fb}
+.lgbtn.ghost{border-style:dashed;color:var(--soft)}
+.lgcard .lbl{text-align:left}
+.avs{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.avs button{aspect-ratio:1;border-radius:14px;font-size:26px;background:#f6f3fb;border:2px solid transparent}
+.avs button.on{border-color:var(--violet);background:#efe8ff}
+.inp.pin{text-align:center;letter-spacing:12px;font-size:24px}
+.bigav{font-size:64px;margin:4px 0}
+.dots{display:flex;gap:14px;justify-content:center;margin:6px 0 18px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--violet)}
+.dots i.on{background:var(--violet)}
+.dots.shake{animation:shake .4s}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:12px;justify-content:center}
+.pad button{height:72px;border-radius:50%;background:#f6f3fb;font-size:26px;font-weight:600}
+.pad button:active{background:#e8e0fb}
+.lglink{display:block;margin:14px auto 0;color:var(--soft);font-size:14px}
+.lglink.red{color:#d9435f;font-size:12px}
+.lgnote{font-size:12px;color:var(--soft);margin:20px 0 10px}
+#who{display:flex;align-items:center;gap:6px;background:#fff;border-radius:22px;padding:6px 12px 6px 8px;box-shadow:var(--sh);font-size:14px;margin-right:6px}
+#who .av{font-size:22px}
+#who .out{font-size:11px;color:var(--soft);border-left:1px solid var(--line);padding-left:8px;margin-left:2px}
 </style>
 </head>
 <body>
@@ -182,9 +212,9 @@ function toast(m) { const d = document.createElement('div'); d.className = 'toas
 // ---------------------------------------------------------- storage
 let R = []; let filter = 'all';
 let PROOFS = [], STARS = 0;
-function load() { try { R = JSON.parse(localStorage.getItem('nz_items') || '[]'); } catch (e) { R = []; } try { PROOFS = JSON.parse(localStorage.getItem('nz_proofs') || '[]'); STARS = +localStorage.getItem('nz_stars') || 0; } catch (e) {} }
-function saveProofs() { for (let n = 0; n < 5; n++) { try { localStorage.setItem('nz_proofs', JSON.stringify(PROOFS)); localStorage.setItem('nz_stars', String(STARS)); return; } catch (e) { PROOFS.shift(); } } }
-function save() { try { localStorage.setItem('nz_items', JSON.stringify(R)); } catch (e) {} }
+function load() { try { R = JSON.parse(lsGet('items') || '[]'); } catch (e) { R = []; } try { PROOFS = JSON.parse(lsGet('proofs') || '[]'); STARS = +lsGet('stars') || 0; } catch (e) {} }
+function saveProofs() { for (let n = 0; n < 5; n++) { try { lsSet('proofs', JSON.stringify(PROOFS)); lsSet('stars', String(STARS)); return; } catch (e) { PROOFS.shift(); } } }
+function save() { try { lsSet('items', JSON.stringify(R)); } catch (e) {} }
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 // ---------------------------------------------------------- dates
@@ -351,10 +381,10 @@ const BW2 = { en: { bdays: 'Birthdays', myBday: 'My birthday', setMine: 'Set my 
   uk: { bdays: 'Дні народження', myBday: 'Мій день народження', setMine: 'Вказати мій день народження 🎂', addBday: 'Додати ДН подруги чи рідних', name: 'Ім’я', date: 'Дата', inDays: 'через {0} дн.', tomorrowB: 'завтра!', todayB: 'сьогодні! 🎉', happy: 'З днем народження! 🎂🎉', happyTo: 'Сьогодні день народження:', youTurn: 'Тобі виповниться', save: 'Зберегти', del: 'Видалити', locked: 'Дату не можна змінити. Щоб поставити іншу, видали й додай заново.', delAsk: 'Видалити цей день народження?', tapAgain: 'Натисни ще раз', mine: 'Це мій день народження', namePh: 'наприклад: Міла', years: '' } };
 const bw = k => (BW2[LANG] && BW2[LANG][k]) || BW2.en[k];
 let BD = [];
-function loadB() { try { BD = JSON.parse(localStorage.getItem('nz_bdays') || '[]'); } catch (e) { BD = []; }
+function loadB() { try { BD = JSON.parse(lsGet('bdays') || '[]'); } catch (e) { BD = []; }
   // old birthday reminders become birthdays here
   const old = R.filter(r => r.cat === 'bday'); if (old.length) { old.forEach(r => { if (r.date) BD.push({ id: uid(), name: r.text.replace(/^(ДР|ДН|День рождения|День народження|Birthday)\s*/i, '') || r.text, date: r.date }); }); R = R.filter(r => r.cat !== 'bday'); save(); saveB(); } }
-function saveB() { try { localStorage.setItem('nz_bdays', JSON.stringify(BD)); } catch (e) {} }
+function saveB() { try { lsSet('bdays', JSON.stringify(BD)); } catch (e) {} }
 function daysTo(dateStr) { const [y, m, d] = dateStr.split('-').map(Number), now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate()); let nx = new Date(now.getFullYear(), m - 1, d); if (nx < t0) nx = new Date(now.getFullYear() + 1, m - 1, d); return { days: Math.round((nx - t0) / 86400000), age: nx.getFullYear() - y, when: nx }; }
 function dText(n) { return n === 0 ? bw('todayB') : n === 1 ? bw('tomorrowB') : bw('inDays').replace('{0}', n); }
 function renderB() { const box = $('bdayBox'); if (!box) return; const me = BD.find(b => b.me), others = BD.filter(b => !b.me).sort((a, b) => daysTo(a.date).days - daysTo(b.date).days);
@@ -376,9 +406,9 @@ function bEditor(b, mine) { if (b) return bView(b); const isNew = !b; b = b ? Ob
   $('bSave').onclick = () => { if (!b.me) { b.name = $('bName').value.trim(); if (!b.name) { $('bName').focus(); return; } } b.date = $('bDate').value; if (!b.date) return;
     const i = BD.findIndex(x => x.id === b.id); if (i >= 0) BD[i] = b; else BD.push(b); saveB(); closeSheet(); renderB(); checkParty(true); };
   if ($('bDel')) $('bDel').onclick = () => { BD = BD.filter(x => x.id !== b.id); saveB(); closeSheet(); renderB(); }; }
-function checkParty(force) { const today = dayKey(new Date()); let seen = ''; try { seen = localStorage.getItem('nz_party') || ''; } catch (e) {} if (seen === today && !force) return;
+function checkParty(force) { const today = dayKey(new Date()); let seen = ''; try { seen = lsGet('party') || ''; } catch (e) {} if (seen === today && !force) return;
   const me = BD.find(b => b.me && daysTo(b.date).days === 0), fr = BD.filter(b => !b.me && daysTo(b.date).days === 0); if (!me && !fr.length) return;
-  try { localStorage.setItem('nz_party', today); } catch (e) {} for (let i = 0; i < 4; i++) setTimeout(() => confetti({ clientX: innerWidth * (.2 + i * .2), clientY: innerHeight * .4 }), i * 300);
+  try { lsSet('party', today); } catch (e) {} for (let i = 0; i < 4; i++) setTimeout(() => confetti({ clientX: innerWidth * (.2 + i * .2), clientY: innerHeight * .4 }), i * 300);
   toast(me ? bw('happy') : bw('happyTo') + ' ' + fr.map(f => f.name).join(', ') + ' 🎁'); }
 
 
@@ -398,11 +428,52 @@ $('impFile').onchange = () => { const f = $('impFile').files[0]; if (!f) return;
     R = byId(R, o.items); BD = byId(BD.filter(x => !(x.me && (o.bdays || []).some(y => y.me))), o.bdays); const seen = new Set(PROOFS.map(p => p.at)); (o.proofs || []).forEach(p => { if (!seen.has(p.at)) PROOFS.push(p); }); PROOFS.sort((a, b) => a.at - b.at);
     STARS = Math.max(STARS, +o.stars || 0); save(); saveB(); saveProofs(); render(); confetti(); toast(mw('loaded')); } catch (e) { toast(mw('bad')); } }; rd.readAsText(f); };
 
+// ================= 🔐 accounts on this device: name + avatar + 4-digit code =================
+const LW = { en: { hello: 'Welcome!', helloSub: 'Sign in to see your reminders', cont: 'Continue as', create: 'Create an account', name: 'Your name', namePh: 'e.g. Sasha', avatar: 'Pick an avatar', pin: 'Secret code (4 digits)', pin2: 'Repeat the code', make: 'Create account', enterPin: 'Enter your code', wrong: 'Wrong code, try again', mismatch: 'The codes are different', short: 'The code needs 4 digits', logout: 'Sign out', back: 'Back', onDevice: 'Accounts are kept on this device. To move to another one, use “Save my data”.', delAcc: 'Delete account', delSure: 'Tap again to delete this account and all its data' },
+  ru: { hello: 'Привет!', helloSub: 'Войди, чтобы увидеть свои напоминалки', cont: 'Продолжить как', create: 'Создать аккаунт', name: 'Твоё имя', namePh: 'например: Саша', avatar: 'Выбери аватарку', pin: 'Секретный код (4 цифры)', pin2: 'Повтори код', make: 'Создать аккаунт', enterPin: 'Введи свой код', wrong: 'Неверный код, попробуй ещё', mismatch: 'Коды не совпадают', short: 'Нужно 4 цифры', logout: 'Выйти', back: 'Назад', onDevice: 'Аккаунты хранятся на этом устройстве. Чтобы перенести на другое, нажми «Сохранить мои данные».', delAcc: 'Удалить аккаунт', delSure: 'Нажми ещё раз, чтобы удалить аккаунт и все его данные' },
+  uk: { hello: 'Привіт!', helloSub: 'Увійди, щоб побачити свої нагадувалки', cont: 'Продовжити як', create: 'Створити акаунт', name: 'Твоє ім’я', namePh: 'наприклад: Саша', avatar: 'Обери аватарку', pin: 'Секретний код (4 цифри)', pin2: 'Повтори код', make: 'Створити акаунт', enterPin: 'Введи свій код', wrong: 'Неправильний код, спробуй ще', mismatch: 'Коди не збігаються', short: 'Потрібно 4 цифри', logout: 'Вийти', back: 'Назад', onDevice: 'Акаунти зберігаються на цьому пристрої. Щоб перенести на інший, натисни «Зберегти мої дані».', delAcc: 'Видалити акаунт', delSure: 'Натисни ще раз, щоб видалити акаунт і всі його дані' } };
+const lw = k => (LW[LANG] && LW[LANG][k]) || LW.en[k];
+const AVATARS = ['🦋', '🐱', '🐰', '🦊', '🐼', '🦄', '🐸', '🐶', '🌸', '⭐', '🍓', '🎀'];
+let PROFILE = null;
+const ACC = () => { try { return JSON.parse(localStorage.getItem('nz_profiles') || '[]'); } catch (e) { return []; } };
+const saveAcc = a => { try { localStorage.setItem('nz_profiles', JSON.stringify(a)); } catch (e) {} };
+const hashPin = (pin, id) => { let h = 2166136261; for (const ch of id + ':' + pin) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); };
+// every saved thing belongs to the signed-in account
+function lsKey(k) { return PROFILE ? 'nz_' + PROFILE.id + '_' + k : 'nz_' + k; }
+function lsGet(k) { try { return localStorage.getItem(lsKey(k)); } catch (e) { return null; } }
+function lsSet(k, v) { localStorage.setItem(lsKey(k), v); }
+function loginScreen(view, acc) { let box = $('login'); if (!box) { box = document.createElement('div'); box.id = 'login'; document.body.appendChild(box); } box.classList.remove('hidden');
+  const list = ACC(); view = view || (list.length ? 'list' : 'create');
+  let h = `<div class="lgcard"><div class="lglogo">⏰</div><h1 class="lgt">${esc(t('title'))}</h1>`;
+  if (view === 'list') { h += `<p class="lgs">${esc(lw('helloSub'))}</p>` + list.map(a => `<button class="lgbtn" data-id="${a.id}"><span class="av">${a.av}</span><span>${esc(lw('cont'))} <b></b></span></button>`).join('') + `<button class="lgbtn ghost" id="lgNew"><span class="av">＋</span><span>${esc(lw('create'))}</span></button>`; }
+  if (view === 'pin') h += `<div class="bigav">${acc.av}</div><p class="lgs"><b>${esc(acc.name)}</b><br>${esc(lw('enterPin'))}</p><div class="dots" id="lgDots"><i></i><i></i><i></i><i></i></div><div class="pad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '←', 0, '✓'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div><button class="lglink" id="lgBack">← ${esc(lw('back'))}</button><button class="lglink red" id="lgDel">${esc(lw('delAcc'))}</button>`;
+  if (view === 'create') h += `<p class="lgs">${esc(lw('hello'))} ${esc(lw('helloSub'))}</p><div class="lbl">${esc(lw('name'))}</div><input class="inp" id="lgName" maxlength="20" placeholder="${esc(lw('namePh'))}"><div class="lbl">${esc(lw('avatar'))}</div><div class="avs">${AVATARS.map((a, i) => `<button data-a="${a}" class="${i ? '' : 'on'}">${a}</button>`).join('')}</div>
+      <div class="lbl">${esc(lw('pin'))}</div><input class="inp pin" id="lgPin" inputmode="numeric" pattern="[0-9]*" maxlength="4" type="password"><div class="lbl">${esc(lw('pin2'))}</div><input class="inp pin" id="lgPin2" inputmode="numeric" pattern="[0-9]*" maxlength="4" type="password">
+      <button class="save" id="lgMake">${esc(lw('make'))}</button>${list.length ? `<button class="lglink" id="lgBack">← ${esc(lw('back'))}</button>` : ''}`;
+  h += `<p class="lgnote">🔒 ${esc(lw('onDevice'))}</p><select class="lang" id="lgLang"><option value="en">English</option><option value="ru">Русский</option><option value="uk">Українська</option></select></div>`;
+  box.innerHTML = h; $('lgLang').value = LANG; $('lgLang').onchange = e => { LANG = e.target.value; try { localStorage.setItem('nz_lang', LANG); } catch (x) {} loginScreen(view, acc); };
+  if (view === 'list') { box.querySelectorAll('[data-id]').forEach(b => { const a = list.find(x => x.id === b.dataset.id); b.querySelector('b').textContent = a.name; b.onclick = () => loginScreen('pin', a); }); $('lgNew').onclick = () => loginScreen('create'); }
+  if ($('lgBack')) $('lgBack').onclick = () => loginScreen('list');
+  if (view === 'pin') { let code = ''; const dots = () => $('lgDots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i < code.length));
+    const tryIt = () => { if (hashPin(code, acc.id) === acc.pin) enter(acc); else { $('lgDots').classList.add('shake'); toast(lw('wrong')); setTimeout(() => { code = ''; dots(); $('lgDots').classList.remove('shake'); }, 500); } };
+    box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const k = b.dataset.k; if (k === '←') code = code.slice(0, -1); else if (k === '✓') { if (code.length === 4) tryIt(); } else if (code.length < 4) { code += k; } dots(); if (code.length === 4 && k !== '←' && k !== '✓') setTimeout(tryIt, 150); });
+    $('lgDel').onclick = () => { const b = $('lgDel'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '❗ ' + lw('delSure'); return; } try { Object.keys(localStorage).filter(k => k.startsWith('nz_' + acc.id + '_')).forEach(k => localStorage.removeItem(k)); } catch (e) {} saveAcc(ACC().filter(x => x.id !== acc.id)); loginScreen(); }; }
+  if (view === 'create') { let av = AVATARS[0]; box.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { av = b.dataset.a; box.querySelectorAll('[data-a]').forEach(x => x.classList.toggle('on', x === b)); });
+    $('lgMake').onclick = () => { const name = $('lgName').value.trim(), p1 = $('lgPin').value, p2 = $('lgPin2').value; if (!name) { $('lgName').focus(); return; } if (!/^\d{4}$/.test(p1)) { toast(lw('short')); return; } if (p1 !== p2) { toast(lw('mismatch')); return; }
+      const all = ACC(), a = { id: uid(), name, av }; a.pin = hashPin(p1, a.id);
+      // the first account gets the reminders that were made before accounts existed
+      if (!all.length) { try { ['items', 'proofs', 'stars', 'bdays', 'party'].forEach(k => { const v = localStorage.getItem('nz_' + k); if (v !== null) { localStorage.setItem('nz_' + a.id + '_' + k, v); localStorage.removeItem('nz_' + k); } }); } catch (e) {} }
+      all.push(a); saveAcc(all); enter(a); }; setTimeout(() => $('lgName').focus(), 100); } }
+function enter(a) { PROFILE = a; try { localStorage.setItem('nz_current', a.id); } catch (e) {} const box = $('login'); if (box) box.classList.add('hidden'); load(); loadB(); render(); check(); checkParty(); renderWho(); }
+function renderWho() { let w = $('who'); if (!w) { w = document.createElement('button'); w.id = 'who'; document.querySelector('.top').insertBefore(w, $('lang')); } w.innerHTML = `<span class="av">${PROFILE.av}</span><span class="nm"></span><span class="out">${esc(lw('logout'))}</span>`; w.querySelector('.nm').textContent = PROFILE.name;
+  w.onclick = () => { PROFILE = null; try { localStorage.removeItem('nz_current'); } catch (e) {} R = []; BD = []; PROOFS = []; STARS = 0; ambient('off'); loginScreen(); }; }
+function startApp() { const cur = (() => { try { return localStorage.getItem('nz_current'); } catch (e) { return null; } })(), a = ACC().find(x => x.id === cur); if (a) enter(a); else loginScreen(); }
+
 // ---------------------------------------------------------- start
 $('lang').onchange = e => { LANG = e.target.value; try { localStorage.setItem('nz_lang', LANG); } catch (x) {} render(); };
 try { if (!localStorage.getItem('nz_tip')) $('tip').classList.remove('hidden'); } catch (e) {}
 $('tipX').onclick = () => { $('tip').classList.add('hidden'); try { localStorage.setItem('nz_tip', '1'); } catch (e) {} };
-load(); loadB(); render(); check(); checkParty();
+startApp();
 </script>
 <style>.hidden{display:none!important}</style>
 </body>
