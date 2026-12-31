@@ -47,7 +47,7 @@
     '.accP{display:grid;grid-template-columns:repeat(3,70px);gap:12px;justify-content:center}.accP button{height:70px;border-radius:50%;background:#f6f3fb!important;font-size:26px;font-weight:600}' +
     '.accK{display:block;margin:14px auto 0;color:#8d84a3;font-size:14px}.accK.r{color:#d9435f;font-size:12px}.accN{font-size:12px;color:#8d84a3;margin:18px 0 0}' +
     '.accMsg{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#3a3150;color:#fff;padding:11px 18px;border-radius:20px;z-index:2147483600;font:14px Montserrat,system-ui,sans-serif}' +
-    '#accW{position:fixed;left:12px;bottom:12px;z-index:2147482000;display:flex;align-items:center;gap:6px;background:#fff;border:0;border-radius:22px;padding:6px 12px 6px 8px;box-shadow:0 6px 20px rgba(60,40,90,.25);font:14px Montserrat,system-ui,sans-serif;color:#3a3150;cursor:pointer}#accW .a{font-size:22px}';
+    '#accW{position:fixed;left:12px;bottom:12px;z-index:2147482000;display:flex;align-items:center;gap:6px;background:#fff;border:0;border-radius:22px;padding:6px 12px 6px 8px;box-shadow:0 6px 20px rgba(60,40,90,.25);font:14px Montserrat,system-ui,sans-serif;color:#3a3150;cursor:pointer}#accW .a{font-size:22px}#accW button{border:0;background:none;font:inherit;color:inherit;cursor:pointer;display:flex;align-items:center;gap:6px;padding:2px 4px}#accW .out{border-left:1px solid rgba(128,128,160,.35);padding-left:10px;margin-left:4px;font-weight:700;color:#c95f84}#accW.th-dark .out{color:#d7b8ff}';
   // each site has its own look: spooky night for the game, soft cream for My Aesthetic, pastel for the reminder
   CSS += '#accL.th-dark{background:radial-gradient(ellipse at 50% 20%,#3b2466 0%,#160f2b 45%,#05040c 100%);color:#e9defc;font-family:Nunito,system-ui,sans-serif}' +
     '#accL.th-dark .accC{background:rgba(22,15,40,.88);box-shadow:0 0 0 1px #7a5cc0,0 0 40px rgba(140,90,255,.35),0 20px 60px #000a;backdrop-filter:blur(4px)}' +
@@ -99,8 +99,9 @@
           all.forEach(function (p) { if (p.id === acc.id) { p.name = name; p.av = av; if (np) p.pin = hash(np, p.id); } }); saveProfiles(all); msg(t('saved')); setTimeout(function () { location.reload(); }, 700); return; }
         var p1 = $('accPin').value, p2 = $('accPin2').value; if (!/^\d{4}$/.test(p1)) { msg(t('short')); return; } if (p1 !== p2) { msg(t('mismatch')); return; }
         var a = { id: uid(), name: name, av: av }; a.pin = hash(p1, a.id); all.push(a); saveProfiles(all); go(a); }; } }
-  function badge() { style(); var w = document.createElement('button'); w.id = 'accW'; w.className = 'th-' + THEME; w.innerHTML = '<span class="a">' + cur.av + '</span><span></span>'; w.lastChild.textContent = cur.name; document.body.appendChild(w);
-    w.onclick = function () { var box = document.createElement('div'); box.id = 'accL'; box.className = 'th-' + THEME; box.innerHTML = sky() + '<div class="accC"><div class="accBig">' + cur.av + '</div><div class="accT">' + esc(cur.name) + '</div><button class="accGo" id="accEd">✏️ ' + esc(t('edit')) + '</button><button class="accB g" id="accOut" style="margin-top:12px;justify-content:center">🚪 ' + esc(t('out')) + '</button><button class="accK" id="accX">' + esc(t('close')) + '</button></div>'; document.body.appendChild(box);
+  function badge() { style(); var w = document.createElement('div'); w.id = 'accW'; w.className = 'th-' + THEME; w.innerHTML = '<button class="me"><span class="a">' + cur.av + '</span><span class="n"></span></button><button class="out">🚪 ' + esc(t('out')) + '</button>'; w.querySelector('.n').textContent = cur.name; document.body.appendChild(w);
+    w.querySelector('.out').onclick = function () { D('acc_current'); location.reload(); };
+    w.querySelector('.me').onclick = function () { var box = document.createElement('div'); box.id = 'accL'; box.className = 'th-' + THEME; box.innerHTML = sky() + '<div class="accC"><div class="accBig">' + cur.av + '</div><div class="accT">' + esc(cur.name) + '</div><button class="accGo" id="accEd">✏️ ' + esc(t('edit')) + '</button><button class="accB g" id="accOut" style="margin-top:12px;justify-content:center">🚪 ' + esc(t('out')) + '</button><button class="accK" id="accX">' + esc(t('close')) + '</button></div>'; document.body.appendChild(box);
       document.getElementById('accX').onclick = function () { box.remove(); }; document.getElementById('accOut').onclick = function () { D('acc_current'); location.reload(); }; document.getElementById('accEd').onclick = function () { box.remove(); screen('edit', cur); }; };
     if (SHOW) setInterval(function () { var el = document.querySelector(SHOW); w.style.display = el && el.offsetParent !== null && !el.hidden && !el.classList.contains('hidden') ? '' : 'none'; }, 500); }
   window.__accEdit = function () { if (cur) screen('edit', cur); };
@@ -110,6 +111,7 @@
 })();
 
 </script>
+
 
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
