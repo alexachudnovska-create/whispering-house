@@ -2,6 +2,91 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script data-app="twh" data-prefix="^twh_" data-show="#menu" data-title="The Whispering House" data-icon="👻">
+/* ===== one account for all of Sasha's sites: name + avatar + 4-digit code, kept on this device ===== */
+(function () {
+  var S = document.currentScript, APP = S.dataset.app, PREFIX = S.dataset.prefix ? new RegExp(S.dataset.prefix) : null, MANAGE = S.dataset.manage !== 'none', SHOW = S.dataset.show || '', TITLE = S.dataset.title || '', ICON = S.dataset.icon || '✨';
+  var rawGet = Storage.prototype.getItem, rawSet = Storage.prototype.setItem, rawRem = Storage.prototype.removeItem;
+  function R(k) { try { return rawGet.call(localStorage, k); } catch (e) { return null; } }
+  function W(k, v) { try { rawSet.call(localStorage, k, v); } catch (e) {} }
+  function D(k) { try { rawRem.call(localStorage, k); } catch (e) {} }
+  function profiles() { try { return JSON.parse(R('acc_profiles') || '[]'); } catch (e) { return []; } }
+  function saveProfiles(a) { W('acc_profiles', JSON.stringify(a)); }
+  // accounts made earlier in the reminder site join the shared list
+  try { var old = JSON.parse(R('nz_profiles') || '[]'); if (old.length) { var all = profiles(); old.forEach(function (p) { if (!all.some(function (x) { return x.id === p.id; })) all.push(p); }); saveProfiles(all); D('nz_profiles'); if (!R('acc_current') && R('nz_current')) W('acc_current', R('nz_current')); D('nz_current'); } } catch (e) {}
+  var cur = profiles().filter(function (p) { return p.id === R('acc_current'); })[0] || null;
+  window.__ACC = cur;
+  // the first account that opens a site keeps what was saved there before; everyone else gets their own space
+  if (cur && MANAGE && PREFIX) { var owner = R('acc_legacy_' + APP); if (!owner) { owner = cur.id; W('acc_legacy_' + APP, owner); }
+    if (owner !== cur.id) { var map = function (st, k) { return st === localStorage && typeof k === 'string' && PREFIX.test(k) ? 'u_' + cur.id + '_' + k : k; };
+      Storage.prototype.getItem = function (k) { return rawGet.call(this, map(this, k)); };
+      Storage.prototype.setItem = function (k, v) { return rawSet.call(this, map(this, k), v); };
+      Storage.prototype.removeItem = function (k) { return rawRem.call(this, map(this, k)); };
+      try { if (window.indexedDB) { var op = indexedDB.open.bind(indexedDB); indexedDB.open = function (n, v) { return v === undefined ? op(n + '-u-' + cur.id) : op(n + '-u-' + cur.id, v); }; } } catch (e) {} } }
+
+  // ---------- words
+  var LG = (function () { var l = R('twh_lang') || R('ma_lang') || R('nz_lang') || (navigator.language || 'en').slice(0, 2); return { ru: 'ru', uk: 'uk' }[l] || 'en'; })();
+  var TX = { en: { sub: 'Sign in to continue', cont: 'Continue as', create: 'Create an account', name: 'Your name', namePh: 'e.g. Sasha', avatar: 'Pick an avatar', pin: 'Secret code (4 digits)', pin2: 'Repeat the code', make: 'Create account', enter: 'Enter your code', wrong: 'Wrong code, try again', mismatch: 'The codes are different', short: 'The code needs 4 digits', back: 'Back', note: 'One account for all your sites. It is kept on this device.', del: 'Delete account', delSure: 'Tap again to delete', out: 'Sign out', edit: 'Change account', save: 'Save', oldPin: 'Your code now', newPin: 'New code (leave empty to keep)', saved: 'Saved ✓', close: 'Close' },
+    ru: { sub: 'Войди, чтобы продолжить', cont: 'Продолжить как', create: 'Создать аккаунт', name: 'Твоё имя', namePh: 'например: Саша', avatar: 'Выбери аватарку', pin: 'Секретный код (4 цифры)', pin2: 'Повтори код', make: 'Создать аккаунт', enter: 'Введи свой код', wrong: 'Неверный код, попробуй ещё', mismatch: 'Коды не совпадают', short: 'Нужно 4 цифры', back: 'Назад', note: 'Один аккаунт для всех твоих сайтов. Он хранится на этом устройстве.', del: 'Удалить аккаунт', delSure: 'Нажми ещё раз, чтобы удалить', out: 'Выйти', edit: 'Изменить аккаунт', save: 'Сохранить', oldPin: 'Твой код сейчас', newPin: 'Новый код (оставь пустым, если не меняешь)', saved: 'Сохранено ✓', close: 'Закрыть' },
+    uk: { sub: 'Увійди, щоб продовжити', cont: 'Продовжити як', create: 'Створити акаунт', name: 'Твоє ім’я', namePh: 'наприклад: Саша', avatar: 'Обери аватарку', pin: 'Секретний код (4 цифри)', pin2: 'Повтори код', make: 'Створити акаунт', enter: 'Введи свій код', wrong: 'Неправильний код, спробуй ще', mismatch: 'Коди не збігаються', short: 'Потрібно 4 цифри', back: 'Назад', note: 'Один акаунт для всіх твоїх сайтів. Він зберігається на цьому пристрої.', del: 'Видалити акаунт', delSure: 'Натисни ще раз, щоб видалити', out: 'Вийти', edit: 'Змінити акаунт', save: 'Зберегти', oldPin: 'Твій код зараз', newPin: 'Новий код (залиш порожнім, якщо не змінюєш)', saved: 'Збережено ✓', close: 'Закрити' } };
+  function t(k) { return TX[LG][k]; }
+  var AV = ['🦋', '🐱', '🐰', '🦊', '🐼', '🦄', '🐸', '🐶', '🌸', '⭐', '🍓', '🎀'];
+  function hash(pin, id) { var h = 2166136261, s = id + ':' + pin; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
+  function uid() { return Math.random().toString(36).slice(2, 10); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var CSS = '#accL{position:fixed;inset:0;z-index:2147483000;background:linear-gradient(160deg,#fdf2f8,#eef2ff);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:40px 16px;font-family:Montserrat,system-ui,sans-serif;color:#3a3150}' +
+    '#accL *{box-sizing:border-box}#accL button,#accL input{font:inherit;color:inherit}#accL button{border:0;background:none;cursor:pointer}' +
+    '.accC{background:#fff;border-radius:30px;box-shadow:0 20px 60px rgba(90,70,140,.18);padding:28px 22px;width:min(460px,100%);text-align:center}' +
+    '.accI{font-size:52px}.accT{font-size:30px;font-weight:700;margin:6px 0}.accS{color:#8d84a3;margin:6px 0 18px;font-size:15px}.accS b{color:#3a3150;font-size:20px}' +
+    '.accB{width:100%;display:flex;align-items:center;gap:14px;border:2px solid #ece6f5!important;border-radius:18px;padding:14px 18px;margin-bottom:12px;font-size:17px;background:#fff!important;text-align:left}.accB .a{font-size:28px;width:36px;text-align:center}.accB.g{border-style:dashed!important;color:#8d84a3}' +
+    '.accLb{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#8d84a3;margin:14px 0 8px;text-align:left}' +
+    '.accIn{width:100%;border:2px solid #ece6f5;border-radius:16px;padding:13px;font-size:18px;outline:none;background:#fbf9ff}.accIn.p{text-align:center;letter-spacing:12px;font-size:24px}' +
+    '.accAv{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.accAv button{aspect-ratio:1;border-radius:14px;font-size:26px;background:#f6f3fb!important;border:2px solid transparent!important}.accAv button.on{border-color:#9b86e8!important;background:#efe8ff!important}' +
+    '.accGo{width:100%;margin-top:18px;height:56px;border-radius:28px;background:linear-gradient(135deg,#f28ab2,#9b86e8)!important;color:#fff!important;font-weight:600;font-size:17px}' +
+    '.accBig{font-size:62px}.accD{display:flex;gap:14px;justify-content:center;margin:6px 0 18px}.accD i{width:16px;height:16px;border-radius:50%;border:2px solid #9b86e8}.accD i.on{background:#9b86e8}' +
+    '.accP{display:grid;grid-template-columns:repeat(3,70px);gap:12px;justify-content:center}.accP button{height:70px;border-radius:50%;background:#f6f3fb!important;font-size:26px;font-weight:600}' +
+    '.accK{display:block;margin:14px auto 0;color:#8d84a3;font-size:14px}.accK.r{color:#d9435f;font-size:12px}.accN{font-size:12px;color:#8d84a3;margin:18px 0 0}' +
+    '.accMsg{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#3a3150;color:#fff;padding:11px 18px;border-radius:20px;z-index:2147483600;font:14px Montserrat,system-ui,sans-serif}' +
+    '#accW{position:fixed;left:12px;bottom:12px;z-index:2147482000;display:flex;align-items:center;gap:6px;background:#fff;border:0;border-radius:22px;padding:6px 12px 6px 8px;box-shadow:0 6px 20px rgba(60,40,90,.25);font:14px Montserrat,system-ui,sans-serif;color:#3a3150;cursor:pointer}#accW .a{font-size:22px}';
+  function style() { if (document.getElementById('accCss')) return; var st = document.createElement('style'); st.id = 'accCss'; st.textContent = CSS; document.head.appendChild(st); }
+  function msg(m) { var d = document.createElement('div'); d.className = 'accMsg'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2500); }
+  function go(p) { W('acc_current', p.id); location.reload(); }
+  function screen(view, acc) { style(); var box = document.getElementById('accL'); if (!box) { box = document.createElement('div'); box.id = 'accL'; document.body.appendChild(box); }
+    var list = profiles(); view = view || (list.length ? 'list' : 'create'); var h = '<div class="accC"><div class="accI">' + ICON + '</div><div class="accT">' + esc(TITLE) + '</div>';
+    if (view === 'list') { h += '<p class="accS">' + esc(t('sub')) + '</p>'; list.forEach(function (a) { h += '<button class="accB" data-id="' + a.id + '"><span class="a">' + a.av + '</span><span>' + esc(t('cont')) + ' <b>' + esc(a.name) + '</b></span></button>'; }); h += '<button class="accB g" id="accNew"><span class="a">＋</span><span>' + esc(t('create')) + '</span></button>'; }
+    if (view === 'pin') { h += '<div class="accBig">' + acc.av + '</div><p class="accS"><b>' + esc(acc.name) + '</b><br>' + esc(t('enter')) + '</p><div class="accD" id="accDots"><i></i><i></i><i></i><i></i></div><div class="accP">'; [1, 2, 3, 4, 5, 6, 7, 8, 9, '←', 0, '✓'].forEach(function (k) { h += '<button data-k="' + k + '">' + k + '</button>'; }); h += '</div><button class="accK" id="accBack">← ' + esc(t('back')) + '</button><button class="accK r" id="accDel">' + esc(t('del')) + '</button>'; }
+    if (view === 'create' || view === 'edit') { var e = view === 'edit'; h += '<p class="accS">' + esc(e ? t('edit') : t('sub')) + '</p><div class="accLb">' + esc(t('name')) + '</div><input class="accIn" id="accName" maxlength="20" placeholder="' + esc(t('namePh')) + '" value="' + esc(e ? acc.name : '') + '"><div class="accLb">' + esc(t('avatar')) + '</div><div class="accAv">';
+      AV.forEach(function (a, i) { h += '<button data-a="' + a + '" class="' + ((e ? acc.av === a : !i) ? 'on' : '') + '">' + a + '</button>'; }); h += '</div>';
+      if (e) h += '<div class="accLb">' + esc(t('oldPin')) + '</div><input class="accIn p" id="accOld" inputmode="numeric" maxlength="4" type="password"><div class="accLb">' + esc(t('newPin')) + '</div><input class="accIn p" id="accPin" inputmode="numeric" maxlength="4" type="password">';
+      else h += '<div class="accLb">' + esc(t('pin')) + '</div><input class="accIn p" id="accPin" inputmode="numeric" maxlength="4" type="password"><div class="accLb">' + esc(t('pin2')) + '</div><input class="accIn p" id="accPin2" inputmode="numeric" maxlength="4" type="password">';
+      h += '<button class="accGo" id="accMake">' + esc(e ? t('save') : t('make')) + '</button>' + (e ? '<button class="accK" id="accClose">' + esc(t('close')) + '</button>' : list.length ? '<button class="accK" id="accBack">← ' + esc(t('back')) + '</button>' : ''); }
+    h += '<p class="accN">🔒 ' + esc(t('note')) + '</p></div>'; box.innerHTML = h;
+    var $ = function (id) { return document.getElementById(id); };
+    if (view === 'list') { box.querySelectorAll('[data-id]').forEach(function (b) { b.onclick = function () { screen('pin', list.filter(function (x) { return x.id === b.dataset.id; })[0]); }; }); $('accNew').onclick = function () { screen('create'); }; }
+    if ($('accBack')) $('accBack').onclick = function () { screen('list'); };
+    if ($('accClose')) $('accClose').onclick = function () { box.remove(); };
+    if (view === 'pin') { var code = ''; var dots = function () { $('accDots').querySelectorAll('i').forEach(function (d, i) { d.classList.toggle('on', i < code.length); }); };
+      var tryIt = function () { if (hash(code, acc.id) === acc.pin) go(acc); else { msg(t('wrong')); code = ''; dots(); } };
+      box.querySelectorAll('[data-k]').forEach(function (b) { b.onclick = function () { var k = b.dataset.k; if (k === '←') code = code.slice(0, -1); else if (k === '✓') { if (code.length === 4) tryIt(); return; } else if (code.length < 4) code += k; dots(); if (code.length === 4 && k !== '←') setTimeout(tryIt, 150); }; });
+      $('accDel').onclick = function () { var b = $('accDel'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '❗ ' + t('delSure'); return; } try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf('u_' + acc.id + '_') === 0 || k.indexOf('nz_' + acc.id + '_') === 0) D(k); }); } catch (e) {} saveProfiles(profiles().filter(function (x) { return x.id !== acc.id; })); screen(); }; }
+    if (view === 'create' || view === 'edit') { var av = view === 'edit' ? acc.av : AV[0]; box.querySelectorAll('[data-a]').forEach(function (b) { b.onclick = function () { av = b.dataset.a; box.querySelectorAll('[data-a]').forEach(function (x) { x.classList.toggle('on', x === b); }); }; });
+      $('accMake').onclick = function () { var name = $('accName').value.trim(); if (!name) { $('accName').focus(); return; } var all = profiles();
+        if (view === 'edit') { if (hash($('accOld').value, acc.id) !== acc.pin) { msg(t('wrong')); return; } var np = $('accPin').value; if (np && !/^\d{4}$/.test(np)) { msg(t('short')); return; }
+          all.forEach(function (p) { if (p.id === acc.id) { p.name = name; p.av = av; if (np) p.pin = hash(np, p.id); } }); saveProfiles(all); msg(t('saved')); setTimeout(function () { location.reload(); }, 700); return; }
+        var p1 = $('accPin').value, p2 = $('accPin2').value; if (!/^\d{4}$/.test(p1)) { msg(t('short')); return; } if (p1 !== p2) { msg(t('mismatch')); return; }
+        var a = { id: uid(), name: name, av: av }; a.pin = hash(p1, a.id); all.push(a); saveProfiles(all); go(a); }; } }
+  function badge() { style(); var w = document.createElement('button'); w.id = 'accW'; w.innerHTML = '<span class="a">' + cur.av + '</span><span></span>'; w.lastChild.textContent = cur.name; document.body.appendChild(w);
+    w.onclick = function () { var box = document.createElement('div'); box.id = 'accL'; box.innerHTML = '<div class="accC"><div class="accBig">' + cur.av + '</div><div class="accT">' + esc(cur.name) + '</div><button class="accGo" id="accEd">✏️ ' + esc(t('edit')) + '</button><button class="accB g" id="accOut" style="margin-top:12px;justify-content:center">🚪 ' + esc(t('out')) + '</button><button class="accK" id="accX">' + esc(t('close')) + '</button></div>'; document.body.appendChild(box);
+      document.getElementById('accX').onclick = function () { box.remove(); }; document.getElementById('accOut').onclick = function () { D('acc_current'); location.reload(); }; document.getElementById('accEd').onclick = function () { box.remove(); screen('edit', cur); }; };
+    if (SHOW) setInterval(function () { var el = document.querySelector(SHOW); w.style.display = el && el.offsetParent !== null && !el.hidden && !el.classList.contains('hidden') ? '' : 'none'; }, 500); }
+  window.__accEdit = function () { if (cur) screen('edit', cur); };
+  window.__accLogout = function () { D('acc_current'); location.reload(); };
+  function start() { if (!cur) screen(); else if (S.dataset.badge !== 'none') badge(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
+</script>
+
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>The Whispering House</title>
 <meta name="claude:search" content="The Whispering House is a 3D first-person mystery horror game in an old mansion at night. Explore the gates, living room, kitchen, second floor, basement and garden with a flashlight, find keys and notes, solve clock, symbol and book puzzles, escape a shadow that hates light and discover three different endings. Includes a shop, inventory, achievements, settings with a less-scary mode and save and continue.">
