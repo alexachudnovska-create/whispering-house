@@ -139,6 +139,11 @@ h2 small{font-family:Montserrat;font-size:12px;color:var(--soft);font-weight:400
 .brow .bd{font-size:13px;color:var(--soft)}
 .brow .bl{font-size:13px;font-weight:600;color:#c95f84;min-width:90px;text-align:right}
 .addb{width:100%;margin-top:8px;padding:12px;border-radius:16px;background:#f6f3fb;font-size:14px;color:var(--ink)}
+.mv{background:#fff;border-radius:22px;padding:14px;box-shadow:var(--sh)}
+.mv p{font-size:13px;color:var(--soft);margin:0 0 12px}
+.mv .two{display:flex;gap:10px;flex-wrap:wrap}
+.mv .two button{flex:1;min-width:150px;padding:14px;border-radius:16px;background:#f6f3fb;font-weight:600;font-size:15px}
+.mv .two button:first-child{background:linear-gradient(135deg,#ffe3ef,#ece4ff)}
 </style>
 </head>
 <body>
@@ -154,6 +159,8 @@ h2 small{font-family:Montserrat;font-size:12px;color:var(--soft);font-weight:400
   <div class="chips" id="chips"></div>
   <div id="list"></div>
   <div id="houseBox"></div>
+  <div id="moveBox"></div>
+  <input type="file" id="impFile" accept=".json,application/json" style="display:none">
 </div>
 <input type="file" id="cam" accept="image/*" capture="environment" style="display:none">
 <button class="fab" id="add"><b>+</b><span data-t="new"></span></button>
@@ -203,7 +210,7 @@ function render() { document.querySelectorAll('[data-t]').forEach(e => e.textCon
   if (PROOFS.length && filter === 'all') { const h = document.createElement('h2'); h.innerHTML = `📸 ${esc(t('diary'))} <small>${PROOFS.length}</small>`; list.appendChild(h); const g = document.createElement('div'); g.className = 'diary';
     PROOFS.slice().reverse().slice(0, 30).forEach((p, i) => { const f = document.createElement('figure'); f.style.setProperty('--r', ((i * 37) % 7 - 3) + 'deg'); const dt = new Date(p.at); f.innerHTML = `<img src="${p.photo}"><figcaption></figcaption>`; f.querySelector('figcaption').textContent = ((CATS.find(x => x[0] === p.cat) || CATS[7])[1]) + ' ' + p.text + ' · ' + dt.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }); f.onclick = () => viewer(p.photo, p.text); g.appendChild(f); });
     list.appendChild(g); }
-  $('stStars').textContent = STARS; renderHouse(); renderB();
+  $('stStars').textContent = STARS; renderHouse(); renderB(); renderMove();
   const now = new Date(); $('stToday').textContent = R.filter(r => !r.done && r.date === dayKey(now)).length; }
 function card(r) { const [k, e, c] = CATS.find(x => x[0] === r.cat) || CATS[7], w = when(r), d = document.createElement('div'); d.className = 'card' + (r.done ? ' done' : '') + (group(r) === 'late' ? ' late' : ''); d.style.setProperty('--c', c);
   const whenTxt = w ? w.toLocaleDateString(locale(), { weekday: 'short', day: 'numeric', month: 'short' }) + ', ' + pad(w.getHours()) + ':' + pad(w.getMinutes()) : t('noDate');
@@ -373,6 +380,23 @@ function checkParty(force) { const today = dayKey(new Date()); let seen = ''; tr
   const me = BD.find(b => b.me && daysTo(b.date).days === 0), fr = BD.filter(b => !b.me && daysTo(b.date).days === 0); if (!me && !fr.length) return;
   try { localStorage.setItem('nz_party', today); } catch (e) {} for (let i = 0; i < 4; i++) setTimeout(() => confetti({ clientX: innerWidth * (.2 + i * .2), clientY: innerHeight * .4 }), i * 300);
   toast(me ? bw('happy') : bw('happyTo') + ' ' + fr.map(f => f.name).join(', ') + ' 🎁'); }
+
+
+// ================= 📤 move everything to another device with one file (no account needed) =================
+const MW = { en: { move: 'Move to another device', moveTxt: 'Save everything into one file. On your other iPad or computer, tap “Load my data” and choose this file.', exp: '📤 Save my data', imp: '📥 Load my data', loaded: 'Done! Your data is here 🎉', bad: 'This file does not fit 🙈' },
+  ru: { move: 'Перенос на другое устройство', moveTxt: 'Сохрани всё в один файл. На другом iPad или компьютере нажми «Загрузить мои данные» и выбери этот файл.', exp: '📤 Сохранить мои данные', imp: '📥 Загрузить мои данные', loaded: 'Готово! Всё на месте 🎉', bad: 'Этот файл не подходит 🙈' },
+  uk: { move: 'Перенесення на інший пристрій', moveTxt: 'Збережи все в один файл. На іншому iPad чи комп’ютері натисни «Завантажити мої дані» і вибери цей файл.', exp: '📤 Зберегти мої дані', imp: '📥 Завантажити мої дані', loaded: 'Готово! Усе на місці 🎉', bad: 'Цей файл не підходить 🙈' } };
+const mw = k => (MW[LANG] && MW[LANG][k]) || MW.en[k];
+function renderMove() { const b = $('moveBox'); if (!b) return; b.innerHTML = `<h2>📦 ${esc(mw('move'))}</h2><div class="mv"><p>${esc(mw('moveTxt'))}</p><div class="two"><button id="mvExp">${esc(mw('exp'))}</button><button id="mvImp">${esc(mw('imp'))}</button></div></div>`;
+  $('mvExp').onclick = exportAll; $('mvImp').onclick = () => { $('impFile').value = ''; $('impFile').click(); }; }
+async function exportAll() { const data = JSON.stringify({ app: 'ne-zabud', v: 1, items: R, proofs: PROOFS, stars: STARS, bdays: BD }), blob = new Blob([data], { type: 'application/json' }), d = new Date(), name = 'ne-zabud-' + dayKey(d) + '.json';
+  if (DL) { try { await DL.save({ filename: name, data: blob }); } catch (e) {} return; }
+  try { const f = new File([blob], name, { type: 'application/json' }); if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+$('impFile').onchange = () => { const f = $('impFile').files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (o.app !== 'ne-zabud') throw 0;
+    const byId = (a, b) => { const m = new Map(a.map(x => [x.id, x])); (b || []).forEach(x => m.set(x.id, x)); return [...m.values()]; };
+    R = byId(R, o.items); BD = byId(BD.filter(x => !(x.me && (o.bdays || []).some(y => y.me))), o.bdays); const seen = new Set(PROOFS.map(p => p.at)); (o.proofs || []).forEach(p => { if (!seen.has(p.at)) PROOFS.push(p); }); PROOFS.sort((a, b) => a.at - b.at);
+    STARS = Math.max(STARS, +o.stars || 0); save(); saveB(); saveProofs(); render(); confetti(); toast(mw('loaded')); } catch (e) { toast(mw('bad')); } }; rd.readAsText(f); };
 
 // ---------------------------------------------------------- start
 $('lang').onchange = e => { LANG = e.target.value; try { localStorage.setItem('nz_lang', LANG); } catch (x) {} render(); };
