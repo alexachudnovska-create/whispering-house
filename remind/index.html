@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script data-app="nz" data-prefix="" data-show="" data-title="Не забудь!" data-icon="⏰" data-manage="none">
+<script data-app="nz" data-prefix="" data-show="" data-title="Не забудь!" data-icon="⏰" data-theme="pastel" data-manage="none">
 /* ===== one account for all of Sasha's sites: name + avatar + 4-digit code, kept on this device ===== */
 (function () {
-  var S = document.currentScript, APP = S.dataset.app, PREFIX = S.dataset.prefix ? new RegExp(S.dataset.prefix) : null, MANAGE = S.dataset.manage !== 'none', SHOW = S.dataset.show || '', TITLE = S.dataset.title || '', ICON = S.dataset.icon || '✨';
+  var S = document.currentScript, APP = S.dataset.app, PREFIX = S.dataset.prefix ? new RegExp(S.dataset.prefix) : null, MANAGE = S.dataset.manage !== 'none', SHOW = S.dataset.show || '', TITLE = S.dataset.title || '', ICON = S.dataset.icon || '✨', THEME = S.dataset.theme || 'pastel';
   var rawGet = Storage.prototype.getItem, rawSet = Storage.prototype.setItem, rawRem = Storage.prototype.removeItem;
   function R(k) { try { return rawGet.call(localStorage, k); } catch (e) { return null; } }
   function W(k, v) { try { rawSet.call(localStorage, k, v); } catch (e) {} }
@@ -36,7 +36,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var CSS = '#accL{position:fixed;inset:0;z-index:2147483000;background:linear-gradient(160deg,#fdf2f8,#eef2ff);overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:40px 16px;font-family:Montserrat,system-ui,sans-serif;color:#3a3150}' +
     '#accL *{box-sizing:border-box}#accL button,#accL input{font:inherit;color:inherit}#accL button{border:0;background:none;cursor:pointer}' +
-    '.accC{background:#fff;border-radius:30px;box-shadow:0 20px 60px rgba(90,70,140,.18);padding:28px 22px;width:min(460px,100%);text-align:center}' +
+    '.accC{position:relative;z-index:1;background:#fff;border-radius:30px;box-shadow:0 20px 60px rgba(90,70,140,.18);padding:28px 22px;width:min(460px,100%);text-align:center}' +
     '.accI{font-size:52px}.accT{font-size:30px;font-weight:700;margin:6px 0}.accS{color:#8d84a3;margin:6px 0 18px;font-size:15px}.accS b{color:#3a3150;font-size:20px}' +
     '.accB{width:100%;display:flex;align-items:center;gap:14px;border:2px solid #ece6f5!important;border-radius:18px;padding:14px 18px;margin-bottom:12px;font-size:17px;background:#fff!important;text-align:left}.accB .a{font-size:28px;width:36px;text-align:center}.accB.g{border-style:dashed!important;color:#8d84a3}' +
     '.accLb{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#8d84a3;margin:14px 0 8px;text-align:left}' +
@@ -48,10 +48,34 @@
     '.accK{display:block;margin:14px auto 0;color:#8d84a3;font-size:14px}.accK.r{color:#d9435f;font-size:12px}.accN{font-size:12px;color:#8d84a3;margin:18px 0 0}' +
     '.accMsg{position:fixed;left:50%;top:18px;transform:translateX(-50%);background:#3a3150;color:#fff;padding:11px 18px;border-radius:20px;z-index:2147483600;font:14px Montserrat,system-ui,sans-serif}' +
     '#accW{position:fixed;left:12px;bottom:12px;z-index:2147482000;display:flex;align-items:center;gap:6px;background:#fff;border:0;border-radius:22px;padding:6px 12px 6px 8px;box-shadow:0 6px 20px rgba(60,40,90,.25);font:14px Montserrat,system-ui,sans-serif;color:#3a3150;cursor:pointer}#accW .a{font-size:22px}';
+  // each site has its own look: spooky night for the game, soft cream for My Aesthetic, pastel for the reminder
+  CSS += '#accL.th-dark{background:radial-gradient(ellipse at 50% 20%,#3b2466 0%,#160f2b 45%,#05040c 100%);color:#e9defc;font-family:Nunito,system-ui,sans-serif}' +
+    '#accL.th-dark .accC{background:rgba(22,15,40,.88);box-shadow:0 0 0 1px #7a5cc0,0 0 40px rgba(140,90,255,.35),0 20px 60px #000a;backdrop-filter:blur(4px)}' +
+    '#accL.th-dark .accT{font-family:Creepster,cursive;font-weight:400;font-size:42px;letter-spacing:2px;color:#cdb6ff;text-shadow:0 0 12px #9b6bff,0 0 30px #6a3fd0}' +
+    '#accL.th-dark .accS,#accL.th-dark .accLb,#accL.th-dark .accN,#accL.th-dark .accK{color:#a99bc9}#accL.th-dark .accS b{color:#f1e9ff}' +
+    '#accL.th-dark .accB{background:rgba(40,28,70,.7)!important;border-color:#4b3880!important;color:#efe6ff}#accL.th-dark .accB.g{color:#a99bc9}' +
+    '#accL.th-dark .accIn{background:#120c22;border-color:#4b3880;color:#fff}#accL.th-dark .accAv button,#accL.th-dark .accP button{background:#24193f!important;color:#efe6ff}#accL.th-dark .accAv button.on{background:#3a2a66!important;border-color:#b08cff!important}' +
+    '#accL.th-dark .accGo{background:linear-gradient(135deg,#6a3fd0,#9b6bff)!important;box-shadow:0 0 20px #7c4dff88}#accL.th-dark .accD i{border-color:#b08cff}#accL.th-dark .accD i.on{background:#b08cff}' +
+    '#accL.th-dark .accI{filter:drop-shadow(0 0 12px #b08cff);animation:accFloat 3s ease-in-out infinite}@keyframes accFloat{50%{transform:translateY(-8px)}}' +
+    '.accSky{position:fixed;inset:0;pointer-events:none;overflow:hidden}.accSky .moon{position:absolute;right:12%;top:8%;width:90px;height:90px;border-radius:50%;background:#f4ecd0;box-shadow:0 0 60px 20px rgba(244,236,208,.25)}' +
+    '.accSky .st{position:absolute;width:2px;height:2px;background:#fff;border-radius:50%;animation:accTw 3s ease-in-out infinite}@keyframes accTw{50%{opacity:.15}}' +
+    '.accSky svg{position:absolute;left:0;right:0;bottom:0;width:100%;height:38%}.accSky .fog{position:absolute;left:-50%;bottom:0;width:200%;height:30%;background:radial-gradient(ellipse at 30% 100%,rgba(160,140,200,.18),transparent 60%),radial-gradient(ellipse at 70% 100%,rgba(160,140,200,.14),transparent 60%);animation:accFog 18s linear infinite}@keyframes accFog{to{transform:translateX(25%)}}' +
+    '.accSky .bat{position:absolute;font-size:22px;animation:accBat 12s linear infinite;opacity:.8}@keyframes accBat{from{transform:translate(-10vw,0)}50%{transform:translate(50vw,-30px)}to{transform:translate(110vw,10px)}}' +
+    '#accL.th-dark .accC{position:relative}' +
+    '#accL.th-soft{background:linear-gradient(160deg,#faf6f1,#f3e6d8 60%,#e9dff5);color:#3d3530}#accL.th-soft .accT{font-family:"Playfair Display",Georgia,serif;font-style:italic;font-weight:400;font-size:38px}' +
+    '#accL.th-soft .accC{background:#fffdfa;box-shadow:0 20px 60px rgba(120,90,60,.18)}#accL.th-soft .accGo{background:linear-gradient(135deg,#d9a79a,#c98d7d)!important}#accL.th-soft .accAv button.on{border-color:#c98d7d!important;background:#f7e9e3!important}#accL.th-soft .accD i{border-color:#c98d7d}#accL.th-soft .accD i.on{background:#c98d7d}' +
+    '.accSky .fl{position:absolute;font-size:28px;opacity:.55;animation:accFall linear infinite}@keyframes accFall{from{transform:translateY(-10vh) rotate(0)}to{transform:translateY(110vh) rotate(360deg)}}' +
+    '#accW.th-dark{background:#1c1433;color:#e9defc;box-shadow:0 0 0 1px #6a4fb0,0 6px 20px #0008}#accW.th-soft{background:#fffdfa;color:#3d3530}';
+  function sky() { var h = '<div class="accSky">'; if (THEME === 'dark') { h += '<div class="moon"></div>'; for (var i = 0; i < 40; i++) h += '<i class="st" style="left:' + (i * 37 % 100) + '%;top:' + (i * 53 % 55) + '%;animation-delay:' + (i % 7) * .4 + 's"></i>';
+      h += '<span class="bat" style="top:18%">🦇</span><span class="bat" style="top:30%;animation-delay:5s;font-size:16px">🦇</span>';
+      h += '<svg viewBox="0 0 1000 300" preserveAspectRatio="none"><path d="M0 300 V230 Q120 200 240 225 T480 215 T720 228 T1000 210 V300Z" fill="#0a0714"/><g fill="#07050f"><path d="M110 230 l0 -90 l-8 0 l16 -40 l16 40 l-8 0 l0 90z"/><path d="M640 228 V130 L700 80 L760 130 V228Z"/><rect x="690" y="40" width="14" height="45"/><path d="M820 225 c10 -60 -20 -90 -10 -130 c-25 30 -30 70 -20 130z"/><path d="M300 228 c-6 -40 10 -70 -8 -110 c-18 40 -10 70 -14 110z"/></g><g fill="#f2c94c" opacity=".85"><rect x="660" y="150" width="14" height="18"/><rect x="722" y="150" width="14" height="18"/></g></svg><div class="fog"></div>'; }
+    if (THEME === 'soft') ['🌸', '🌷', '🍃', '✨', '🌼', '🕊️', '🎀', '🌿'].forEach(function (e, i) { h += '<span class="fl" style="left:' + (i * 13 + 4) + '%;animation-duration:' + (14 + i * 3) + 's;animation-delay:-' + i * 2 + 's">' + e + '</span>'; });
+    return h + '</div>'; }
   function style() { if (document.getElementById('accCss')) return; var st = document.createElement('style'); st.id = 'accCss'; st.textContent = CSS; document.head.appendChild(st); }
   function msg(m) { var d = document.createElement('div'); d.className = 'accMsg'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2500); }
   function go(p) { W('acc_current', p.id); location.reload(); }
   function screen(view, acc) { style(); var box = document.getElementById('accL'); if (!box) { box = document.createElement('div'); box.id = 'accL'; document.body.appendChild(box); }
+    box.className = 'th-' + THEME;
     var list = profiles(); view = view || (list.length ? 'list' : 'create'); var h = '<div class="accC"><div class="accI">' + ICON + '</div><div class="accT">' + esc(TITLE) + '</div>';
     if (view === 'list') { h += '<p class="accS">' + esc(t('sub')) + '</p>'; list.forEach(function (a) { h += '<button class="accB" data-id="' + a.id + '"><span class="a">' + a.av + '</span><span>' + esc(t('cont')) + ' <b>' + esc(a.name) + '</b></span></button>'; }); h += '<button class="accB g" id="accNew"><span class="a">＋</span><span>' + esc(t('create')) + '</span></button>'; }
     if (view === 'pin') { h += '<div class="accBig">' + acc.av + '</div><p class="accS"><b>' + esc(acc.name) + '</b><br>' + esc(t('enter')) + '</p><div class="accD" id="accDots"><i></i><i></i><i></i><i></i></div><div class="accP">'; [1, 2, 3, 4, 5, 6, 7, 8, 9, '←', 0, '✓'].forEach(function (k) { h += '<button data-k="' + k + '">' + k + '</button>'; }); h += '</div><button class="accK" id="accBack">← ' + esc(t('back')) + '</button><button class="accK r" id="accDel">' + esc(t('del')) + '</button>'; }
@@ -60,7 +84,7 @@
       if (e) h += '<div class="accLb">' + esc(t('oldPin')) + '</div><input class="accIn p" id="accOld" inputmode="numeric" maxlength="4" type="password"><div class="accLb">' + esc(t('newPin')) + '</div><input class="accIn p" id="accPin" inputmode="numeric" maxlength="4" type="password">';
       else h += '<div class="accLb">' + esc(t('pin')) + '</div><input class="accIn p" id="accPin" inputmode="numeric" maxlength="4" type="password"><div class="accLb">' + esc(t('pin2')) + '</div><input class="accIn p" id="accPin2" inputmode="numeric" maxlength="4" type="password">';
       h += '<button class="accGo" id="accMake">' + esc(e ? t('save') : t('make')) + '</button>' + (e ? '<button class="accK" id="accClose">' + esc(t('close')) + '</button>' : list.length ? '<button class="accK" id="accBack">← ' + esc(t('back')) + '</button>' : ''); }
-    h += '<p class="accN">🔒 ' + esc(t('note')) + '</p></div>'; box.innerHTML = h;
+    h += '<p class="accN">🔒 ' + esc(t('note')) + '</p></div>'; box.innerHTML = sky() + h;
     var $ = function (id) { return document.getElementById(id); };
     if (view === 'list') { box.querySelectorAll('[data-id]').forEach(function (b) { b.onclick = function () { screen('pin', list.filter(function (x) { return x.id === b.dataset.id; })[0]); }; }); $('accNew').onclick = function () { screen('create'); }; }
     if ($('accBack')) $('accBack').onclick = function () { screen('list'); };
@@ -75,8 +99,8 @@
           all.forEach(function (p) { if (p.id === acc.id) { p.name = name; p.av = av; if (np) p.pin = hash(np, p.id); } }); saveProfiles(all); msg(t('saved')); setTimeout(function () { location.reload(); }, 700); return; }
         var p1 = $('accPin').value, p2 = $('accPin2').value; if (!/^\d{4}$/.test(p1)) { msg(t('short')); return; } if (p1 !== p2) { msg(t('mismatch')); return; }
         var a = { id: uid(), name: name, av: av }; a.pin = hash(p1, a.id); all.push(a); saveProfiles(all); go(a); }; } }
-  function badge() { style(); var w = document.createElement('button'); w.id = 'accW'; w.innerHTML = '<span class="a">' + cur.av + '</span><span></span>'; w.lastChild.textContent = cur.name; document.body.appendChild(w);
-    w.onclick = function () { var box = document.createElement('div'); box.id = 'accL'; box.innerHTML = '<div class="accC"><div class="accBig">' + cur.av + '</div><div class="accT">' + esc(cur.name) + '</div><button class="accGo" id="accEd">✏️ ' + esc(t('edit')) + '</button><button class="accB g" id="accOut" style="margin-top:12px;justify-content:center">🚪 ' + esc(t('out')) + '</button><button class="accK" id="accX">' + esc(t('close')) + '</button></div>'; document.body.appendChild(box);
+  function badge() { style(); var w = document.createElement('button'); w.id = 'accW'; w.className = 'th-' + THEME; w.innerHTML = '<span class="a">' + cur.av + '</span><span></span>'; w.lastChild.textContent = cur.name; document.body.appendChild(w);
+    w.onclick = function () { var box = document.createElement('div'); box.id = 'accL'; box.className = 'th-' + THEME; box.innerHTML = sky() + '<div class="accC"><div class="accBig">' + cur.av + '</div><div class="accT">' + esc(cur.name) + '</div><button class="accGo" id="accEd">✏️ ' + esc(t('edit')) + '</button><button class="accB g" id="accOut" style="margin-top:12px;justify-content:center">🚪 ' + esc(t('out')) + '</button><button class="accK" id="accX">' + esc(t('close')) + '</button></div>'; document.body.appendChild(box);
       document.getElementById('accX').onclick = function () { box.remove(); }; document.getElementById('accOut').onclick = function () { D('acc_current'); location.reload(); }; document.getElementById('accEd').onclick = function () { box.remove(); screen('edit', cur); }; };
     if (SHOW) setInterval(function () { var el = document.querySelector(SHOW); w.style.display = el && el.offsetParent !== null && !el.hidden && !el.classList.contains('hidden') ? '' : 'none'; }, 500); }
   window.__accEdit = function () { if (cur) screen('edit', cur); };
@@ -86,6 +110,7 @@
 })();
 
 </script>
+
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Don't forget! ⏰</title>
