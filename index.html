@@ -6557,17 +6557,19 @@ const BARRY_HUM = ['La la la... where is my pudding...', 'Pudding pudding puddin
 const BARRY_CATCH = ['GOTCHA! TICKLE ATTACK!', 'GOTCHA! Time for your BATH!', 'GOTCHA! Now eat your VEGETABLES!'];
 const stripeT = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#2d4fa0'; g.fillRect(0, 0, 64, 64); g.fillStyle = '#e8eefc'; for (let x = 0; x < 64; x += 16) g.fillRect(x, 0, 7, 64); const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2); return t; })();
 function makeBarry() {
-  const g = new THREE.Group(), pj = new THREE.MeshStandardMaterial({ map: stripeT, roughness: .9 }), skin = MC('#f0b890', .6), beardM = MC('#6b3a1a', 1), beardM2 = MC('#7d4520', 1);
-  const legs = []; for (const s of [-1, 1]) { const lg = new THREE.Group(); lg.position.set(s * .35, 1.15, 0); g.add(lg); const l = cyl(.2, .17, 1.05, pj, 0, -.55, 0, 12, lg); const sl = sph(.24, MC('#ffb0c8', 1), 0, -1.05, .12, lg); sl.scale.set(1, .6, 1.5); for (const e of [-.08, .08]) { const ear = sph(.06, MC('#ffb0c8', 1), e, -.88, .25, lg); ear.scale.set(.6, 2, .6); } sph(.04, PM.black, -.06, -.95, .45, lg); sph(.04, PM.black, .06, -.95, .45, lg); legs.push(lg); }
-  const body = new THREE.Group(); g.add(body);
+  const g = new THREE.Group(), root = new THREE.Group(); root.scale.setScalar(.72); g.add(root); const pj = new THREE.MeshStandardMaterial({ map: stripeT, roughness: .9 }), skin = MC('#f0b890', .6), beardM = MC('#6b3a1a', 1), beardM2 = MC('#7d4520', 1);
+  const legs = []; for (const s of [-1, 1]) { const lg = new THREE.Group(); lg.position.set(s * .35, 1.15, 0); lg.name = 'bLeg' + (s > 0 ? 1 : 0); root.add(lg); const l = cyl(.2, .17, 1.05, pj, 0, -.55, 0, 12, lg); const sl = sph(.24, MC('#ffb0c8', 1), 0, -1.05, .12, lg); sl.scale.set(1, .6, 1.5); for (const e of [-.08, .08]) { const ear = sph(.06, MC('#ffb0c8', 1), e, -.88, .25, lg); ear.scale.set(.6, 2, .6); } sph(.04, PM.black, -.06, -.95, .45, lg); sph(.04, PM.black, .06, -.95, .45, lg); legs.push(lg); }
+  const body = new THREE.Group(); body.name = 'bBody'; root.add(body);
   const belly = sph(.9, pj, 0, 1.85, 0, body); belly.scale.set(1.05, 1.1, .92);
-  const arms = []; for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * .95, 2.3, 0); body.add(a); cyl(.16, .14, 1, pj, 0, -.5, 0, 10, a); sph(.2, skin, 0, -1.05, 0, a); a.rotation.z = s * .25; arms.push(a); }
+  const arms = []; for (const s of [-1, 1]) { const a = new THREE.Group(); a.position.set(s * .95, 2.3, 0); a.name = 'bArm' + (s > 0 ? 1 : 0); body.add(a); cyl(.16, .14, 1, pj, 0, -.5, 0, 10, a); sph(.2, skin, 0, -1.05, 0, a); a.rotation.z = s * .25; arms.push(a); }
   // giant wooden spoon in the right hand
   const spoon = new THREE.Group(); spoon.position.set(0, -1.05, .1); arms[1].add(spoon); cyl(.05, .05, 1.3, WM.dark, 0, .45, 0, 8, spoon); const bowl = sph(.22, WM.dark, 0, 1.15, 0, spoon); bowl.scale.set(1, 1.3, .4);
-  const head = new THREE.Group(); head.position.set(0, 2.95, .05); body.add(head);
+  const head = new THREE.Group(); head.position.set(0, 2.95, .05); head.name = 'bHead'; body.add(head);
   sph(.52, skin, 0, 0, 0, head);
   const beard = new THREE.Group(); head.add(beard);
-  for (let i = 0; i < 60; i++) { const a = rnd(-1.4, 1.4), yy = rnd(-1.35, -.12), r = .6 - Math.abs(yy + .75) * .3; const b = sph(rnd(.15, .27), i % 3 ? beardM : beardM2, Math.sin(a) * r * .95, yy, Math.cos(a) * r * .45 + .32 + Math.max(0, -yy - .25) * .55, beard); b.castShadow = i % 4 === 0; }
+  const bellyFront = wy => { const t = (wy - 1.85) / .99; return t >= 1 ? 0 : .83 * Math.sqrt(Math.max(0, 1 - t * t)); };
+  for (let i = 0; i < 52; i++) { const a = rnd(-1.25, 1.25), yy = rnd(-1.05, -.15), r = .5 - Math.abs(yy + .6) * .25, rad = rnd(.13, .22), x = Math.sin(a) * r * .95, wy = 2.95 + yy;
+    const z = Math.max(Math.cos(a) * .2 + .28, bellyFront(wy) - .05 + rad * .6 - Math.abs(x) * .15); const b = sph(rad, i % 3 ? beardM : beardM2, x, yy, z, beard); b.scale.z = .75; b.castShadow = i % 4 === 0; }
   for (const s of [-1, 1]) { const m = sph(.17, beardM2, s * .17, -.12, .42, head); m.scale.set(1.5, .55, .6); m.rotation.z = s * -.35; const hr = sph(.2, beardM, s * .45, .05, -.05, head); hr.scale.set(.6, 1, 1); }
   const nose = sph(.13, MC('#e88a7a', .5), 0, .02, .48, head);
   const eyes = []; for (const s of [-1, 1]) { sph(.1, PM.white, s * .17, .17, .4, head); const p = sph(.05, PM.black, s * .17, .17, .49, head); eyes.push(p); const br = box(.26, .08, .1, beardM2, s * .18, .32, .42, head); br.rotation.z = s * -.25; }
@@ -6575,7 +6577,7 @@ function makeBarry() {
   const cap = new THREE.Group(); cap.position.set(0, .35, -.02); cap.rotation.z = -.5; head.add(cap); cyl(.02, .44, .8, MC('#c0283a', .9), 0, .35, 0, 14, cap); sph(.11, PM.white, 0, .78, 0, cap); const capRim = new THREE.Mesh(new THREE.TorusGeometry(.42, .06, 8, 20), PM.white); capRim.rotation.x = Math.PI / 2; cap.add(capRim);
   // zzz sprite
   const zc = document.createElement('canvas'); zc.width = 128; zc.height = 64; { const x = zc.getContext('2d'); x.font = 'bold 44px sans-serif'; x.fillStyle = '#e9e2ff'; x.fillText('Z z z', 6, 48); }
-  const zzz = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(zc), transparent: true, depthWrite: false })); zzz.scale.set(1.2, .6, 1); zzz.position.set(.6, 2.75, 0); zzz.visible = false; g.add(zzz);
+  const zzz = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(zc), transparent: true, depthWrite: false })); zzz.scale.set(1.2, .6, 1); zzz.position.set(.5, 2.05, 0); zzz.visible = false; g.add(zzz);
   g.scale.setScalar(.9); g.visible = false; scene.add(g);
   g.userData = { legs, arms, body, beard, mouth, zzz, head, eyes };
   return g;
@@ -6620,14 +6622,14 @@ function barryLogic(dt) {
     if (B.sayT <= 0) { B.sayT = rnd(12, 22); if (d < 9) barrySay(pick(['You are my best friend!', 'I will protect you! From... spiders!']), false); }
   }
   else if (B.state === 'sleep') {
-    B.t += dt; U.zzz.visible = true; U.zzz.position.y = 2.75 + Math.sin(T0 * 2) * .15;
+    B.t += dt; U.zzz.visible = true; U.zzz.position.y = 2.05 + Math.sin(T0 * 2) * .15;
     if (B.sayT <= 0) { B.sayT = 3.2; SFX.noise(1.6, 140, 1, .35, new THREE.Vector3(B.x, 2.6, B.z), 'lowpass'); }
     if (d < 2.2 && onGround && !G.flags.nap) { G.flags.nap = true; ach('nap'); }
     const noisy = onGround && ((P.run && d < 6) || (d < 1.6));
     if (B.t > B.wake || noisy) { B.state = 'wander'; U.zzz.visible = false; B.t = 0; barrySay(noisy ? 'WHO WOKE ME UP?! FEE-FI-FO-FUM!' : '*yaaawn* ...pudding time!', noisy); }
   }
   else if (B.state === 'tired') {
-    B.t += dt; if (B.t > 1.5) { U.zzz.visible = true; U.zzz.position.y = 2.75 + Math.sin(T0 * 2) * .15; if (B.sayT <= 0) { B.sayT = 3.2; SFX.noise(1.6, 140, 1, .3, new THREE.Vector3(B.x, 2.6, B.z), 'lowpass'); } }
+    B.t += dt; if (B.t > 1.5) { U.zzz.visible = true; U.zzz.position.y = 2.05 + Math.sin(T0 * 2) * .15; if (B.sayT <= 0) { B.sayT = 3.2; SFX.noise(1.6, 140, 1, .3, new THREE.Vector3(B.x, 2.6, B.z), 'lowpass'); } }
     if (B.t > 16) { B.state = 'wander'; U.zzz.visible = false; B.t = 0; }
   }
   else if (B.stun > 0) { /* sneezing, stands still */ }
@@ -6656,7 +6658,7 @@ function barryLogic(dt) {
   const moving = B.state === 'wander' || B.state === 'chase' || (B.friend && d > 3 && onGround), sw = moving && B.stun <= 0 ? Math.sin(B.walk) * .5 : 0;
   U.legs[0].rotation.x = sw; U.legs[1].rotation.x = -sw; U.arms[0].rotation.x = -sw * .8; U.arms[1].rotation.x = B.state === 'chase' ? -1.2 + Math.sin(T0 * 8) * .3 : sw * .8;
   U.body.position.y = Math.abs(Math.sin(B.walk)) * .08 - ((B.state === 'sleep' || B.state === 'tired') ? .35 : 0);
-  U.beard.rotation.z = Math.sin(B.walk * .5) * .12; U.mouth.scale.y = B.sayT > 1.5 && B.state === 'chase' ? .9 + Math.sin(T0 * 20) * .3 : .35;
+  U.beard.rotation.z = Math.sin(B.walk * .5) * .04; U.mouth.scale.y = B.sayT > 1.5 && B.state === 'chase' ? .9 + Math.sin(T0 * 20) * .3 : .35;
   U.head.rotation.x = B.stun > 0 ? -.4 + Math.sin(T0 * 20) * .1 : (B.state === 'sleep' || B.state === 'tired') ? .35 : 0;
   // duck under door frames
   let duck = 1; for (const id in DOORS) { const dd = DOORS[id]; if (dd.y0 === 0 && Math.hypot(dd.wpos.x - B.x, dd.wpos.z - B.z) < 1.2) duck = .72; } barry.scale.y += (.9 * duck - barry.scale.y) * Math.min(1, dt * 8);
@@ -8374,7 +8376,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   // ---------- the chaser (Barry) used in the new levels ----------
   let chaser = null;
   function makeChaser() { if (chaser) return chaser; chaser = barry.clone(true); chaser.traverse(o => { if (o.isPointLight) o.intensity = 0; }); if (chaser.userData.zzz) chaser.userData.zzz = null; chaser.visible = false; scene.add(chaser);
-    chaser.traverse(o => { if (o.isSprite) o.visible = false; }); return chaser; }
+    chaser.traverse(o => { if (o.isSprite) o.visible = false; }); chaser.userData.limbs = { l0: chaser.getObjectByName('bLeg0'), l1: chaser.getObjectByName('bLeg1'), a0: chaser.getObjectByName('bArm0'), a1: chaser.getObjectByName('bArm1'), body: chaser.getObjectByName('bBody'), head: chaser.getObjectByName('bHead') }; return chaser; }
   const REST = () => 300 * ((window.DIFF && DIFF.calm) ? DIFF.calm / 120 : 1);
   const WH_BED = { summer: [-3, -4.85], winter: [1.5, -5.85], autumn: [-9.2, -8.9] };
   const bedOf = () => G && G.level === 'wh' && G.lv && WH_BED[G.lv.th];
@@ -8382,7 +8384,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   function zzzSprite() { if (zzz) return zzz; const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'); x.font = 'bold 56px sans-serif'; x.fillStyle = '#cfe8ff'; x.strokeStyle = '#1a2a4a'; x.lineWidth = 6; x.strokeText('z Z', 14, 80); x.fillText('z Z', 14, 80);
     zzz = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); zzz.scale.set(.7, .7, .7); zzz.visible = false; scene.add(zzz); return zzz; }
   // Barry lies on his bed, asleep
-  function lieDown() { const b = bedOf(); if (!b) return; C.sleep = true; C.x = b[0]; C.z = b[1]; chaser.visible = true; chaser.rotation.set(-Math.PI / 2, 0, 0); chaser.position.set(LV.O.x + b[0], .62, LV.O.z + b[1] + .95); const z = zzzSprite(); z.visible = true; z.position.set(LV.O.x + b[0], 1.35, LV.O.z + b[1] - .7); }
+  function lieDown() { const b = bedOf(); if (!b) return; C.sleep = true; C.x = b[0]; C.z = b[1]; chaser.visible = true; chaser.rotation.set(-Math.PI / 2, 0, 0); chaser.position.set(LV.O.x + b[0], .98, LV.O.z + b[1] + .9); const Lb = chaser.userData.limbs; if (Lb && Lb.l0) { Lb.l0.rotation.x = Lb.l1.rotation.x = Lb.a0.rotation.x = Lb.a1.rotation.x = 0; Lb.body.position.y = 0; Lb.head.rotation.y = 0; } const z = zzzSprite(); z.visible = true; z.position.set(LV.O.x + b[0], 1.55, LV.O.z + b[1] - .7); }
   function getUp() { const b = bedOf(); C.sleep = false; if (zzz) zzz.visible = false; chaser.rotation.set(0, 0, 0); if (b) { C.x = b[0] + 1.1; C.z = b[1] + .6; } }
   const C = { x: 0, z: 0, path: [], state: 'wait', t: 0, lost: 0, face: 0, walk: 0, stepT: 0, seen: false, catchT: 0 };
   let LV = null; // the current level description
@@ -8394,7 +8396,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   function chaserReset(far) { const keys = Object.keys(LV.nodes); let best = keys[0], bd = -1; for (const k of keys) { const n = LV.nodes[k], d = Math.hypot(n[0] - lx(), n[1] - lz()); if (d > bd) { bd = d; best = k; } } const n = LV.nodes[far ? best : LV.chaserStart]; C.x = n[0]; C.z = n[1]; C.path = []; C.state = 'patrol'; C.lost = 0; }
   function chaserStep(dt) {
     const sp = (window.DIFF ? DIFF.speed : 1);
-    if (C.state === 'wait') { C.t -= dt; if (C.sleep && zzz) zzz.position.y = 1.35 + Math.sin(Date.now() / 400) * .08; if (C.t <= 0) { if (C.sleep) getUp(); C.state = 'patrol'; C.huntT = 150; const bn = $('wakeBanner'); bn.textContent = '😱 ' + L('BARRY IS COMING! HIDE!'); bn.hidden = false; setTimeout(() => bn.hidden = true, 3000); SFX.tone(70, 'sawtooth', 1.2, .6, null, 40); } chaser.visible = C.state !== 'wait' || !!C.sleep; return; }
+    if (C.state === 'wait') { C.t -= dt; if (C.sleep && zzz) zzz.position.y = 1.55 + Math.sin(Date.now() / 400) * .08; if (C.t <= 0) { if (C.sleep) getUp(); C.state = 'patrol'; C.huntT = 150; const bn = $('wakeBanner'); bn.textContent = '😱 ' + L('BARRY IS COMING! HIDE!'); bn.hidden = false; setTimeout(() => bn.hidden = true, 3000); SFX.tone(70, 'sawtooth', 1.2, .6, null, 40); } chaser.visible = C.state !== 'wait' || !!C.sleep; return; }
     chaser.visible = true;
     const px = lx(), pz = lz(), d = Math.hypot(px - C.x, pz - C.z);
     const outside = G.level === 'wh' && !window.__inWHroom; // Barry never leaves the house
@@ -8415,7 +8417,8 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     const dx = tx - C.x, dz = tz - C.z, l = Math.hypot(dx, dz);
     if (l > .05) { const o = { x: LV.O.x + C.x + dx / l * Math.min(l, speed * dt), z: LV.O.z + C.z + dz / l * Math.min(l, speed * dt) }; collide(o, .35, 0); C.x = o.x - LV.O.x; C.z = o.z - LV.O.z; C.face = Math.atan2(dx, dz); C.walk += dt * speed * 3;
       C.stepT -= dt; if (C.stepT <= 0) { C.stepT = C.state === 'chase' ? .38 : .6; const ds = Math.hypot(C.x - px, C.z - pz); if (ds < 20) SFX.noise(.12, 120, 1, .5 * (1 - ds / 20), new THREE.Vector3(LV.O.x + C.x, 0, LV.O.z + C.z), 'lowpass'); } }
-    chaser.position.set(LV.O.x + C.x, Math.abs(Math.sin(C.walk)) * .06, LV.O.z + C.z); chaser.rotation.set(0, C.face, Math.sin(C.walk) * .04);
+    chaser.position.set(LV.O.x + C.x, 0, LV.O.z + C.z); C.rf = (C.rf === undefined ? C.face : C.rf) + ((C.face - (C.rf || 0) + Math.PI * 3) % (Math.PI * 2) - Math.PI) * Math.min(1, dt * 6); chaser.rotation.set(0, C.rf, 0);
+    { const Lb = chaser.userData.limbs, moving = l > .05, sw = moving ? Math.sin(C.walk) * (C.state === 'chase' ? .65 : .45) : 0; if (Lb && Lb.l0) { Lb.l0.rotation.x = sw; Lb.l1.rotation.x = -sw; Lb.a0.rotation.x = -sw * .8; Lb.a1.rotation.x = C.state === 'chase' ? -1.1 + Math.sin(Date.now() / 120) * .25 : sw * .8; Lb.body.position.y = moving ? Math.abs(Math.sin(C.walk)) * .06 : 0; Lb.body.rotation.z = moving ? Math.sin(C.walk) * .03 : 0; Lb.head.rotation.y = !moving || C.state === 'patrol' ? Math.sin(Date.now() / 900) * .5 : 0; } }
     // stuck on a corner while chasing? walk round by the paths
     C.chk = (C.chk || 0) + dt; if (C.chk > 1) { const mv = Math.hypot(C.x - (C.ox || 0), C.z - (C.oz || 0)); C.ox = C.x; C.oz = C.z; C.chk = 0; if (C.state === 'home' && mv < .1) { C.state = 'wait'; C.t = REST(); lieDown(); return; } if (C.state === 'chase' && mv < .5) { C.state = 'patrol'; C.path = graphPath(nearNode(C.x, C.z), nearNode(px, pz)); C.lost = 0; C.cool = 2.5; } }
     if (C.cool > 0) C.cool -= dt;
