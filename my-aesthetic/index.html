@@ -73,7 +73,7 @@
     return h + '</div>'; }
   function style() { if (document.getElementById('accCss')) return; var st = document.createElement('style'); st.id = 'accCss'; st.textContent = CSS; document.head.appendChild(st); }
   function msg(m) { var d = document.createElement('div'); d.className = 'accMsg'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2500); }
-  function go(p) { W('acc_current', p.id); location.reload(); }
+  function go(p) { W('acc_current', p.id); W('acc_login', String(Date.now())); location.reload(); }
   function screen(view, acc) { style(); var box = document.getElementById('accL'); if (!box) { box = document.createElement('div'); box.id = 'accL'; document.body.appendChild(box); }
     box.className = 'th-' + THEME;
     var list = profiles(); view = view || (list.length ? 'list' : 'create'); var h = '<div class="accC"><div class="accI">' + ICON + '</div><div class="accT">' + esc(TITLE) + '</div>';
@@ -112,6 +112,7 @@
 })();
 
 </script>
+
 
 
 

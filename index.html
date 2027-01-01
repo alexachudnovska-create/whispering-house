@@ -74,7 +74,7 @@
     return h + '</div>'; }
   function style() { if (document.getElementById('accCss')) return; var st = document.createElement('style'); st.id = 'accCss'; st.textContent = CSS; document.head.appendChild(st); }
   function msg(m) { var d = document.createElement('div'); d.className = 'accMsg'; d.textContent = m; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2500); }
-  function go(p) { W('acc_current', p.id); location.reload(); }
+  function go(p) { W('acc_current', p.id); W('acc_login', String(Date.now())); location.reload(); }
   function screen(view, acc) { style(); var box = document.getElementById('accL'); if (!box) { box = document.createElement('div'); box.id = 'accL'; document.body.appendChild(box); }
     box.className = 'th-' + THEME;
     var list = profiles(); view = view || (list.length ? 'list' : 'create'); var h = '<div class="accC"><div class="accI">' + ICON + '</div><div class="accT">' + esc(TITLE) + '</div>';
@@ -8593,6 +8593,16 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   function mk(geo, mat, x, y, z, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m; }
   const CHROME = () => new THREE.MeshStandardMaterial({ color: lin('#dfe4ea'), metalness: .95, roughness: .12 });
   const PORC = () => new THREE.MeshPhysicalMaterial({ color: lin('#fbfbf8'), roughness: .12, clearcoat: .8, clearcoatRoughness: .1 });
+  let STRAW = null;
+  function straw() { if (STRAW) return STRAW; const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#c9a552'; x.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 1400; i++) { const px = Math.random() * 256, py = Math.random() * 256, l = 6 + Math.random() * 18, a = (Math.random() - .5) * .8; x.strokeStyle = ['#e8cc7a', '#a8843a', '#d8b860', '#f0da90', '#8a6a2a'][i % 5]; x.lineWidth = 1 + Math.random(); x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; STRAW = new THREE.MeshStandardMaterial({ map: t, roughness: 1 }); return STRAW; }
+  function hayBale(x, z, ry) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); g.rotation.y = ry || 0; scene.add(g); box(1.2, .6, .7, straw(), 0, .3, 0, g); for (const k of [-.3, .3]) box(.03, .62, .72, paint('#6a4a2a', .9), k, .3, 0, g); colL(x - .6, x + .6, z - .35, z + .35, .6); }
+  function roundBale(x, z) { const b = mk(new THREE.CylinderGeometry(.75, .75, 1.1, 24), straw(), X(x), .75, Z(z)); b.rotation.z = Math.PI / 2; for (const k of [-.3, 0, .3]) { const r = mk(new THREE.TorusGeometry(.76, .02, 6, 30), paint('#e8e8e0', .6), X(x + k), .75, Z(z)); r.rotation.y = Math.PI / 2; } colL(x - .6, x + .6, z - .75, z + .75, 1.5); }
+  function pumpkin(x, z, s, col) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); g.rotation.y = x * 7; scene.add(g); const m = paint(col || '#d8641a', .55);
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, seg = mk(new THREE.SphereGeometry(s * .55, 12, 10), m, Math.cos(a) * s * .42, s * .72, Math.sin(a) * s * .42, g); seg.scale.set(.75, 1.1, .75); seg.scale.multiplyScalar(1); }
+    mk(new THREE.SphereGeometry(s * .6, 12, 10), m, 0, s * .72, 0, g).scale.y = 1.05; const st = cyl(s * .06, s * .09, s * .35, paint('#5a6a2a', .8), 0, s * 1.35, 0, 6, g); st.rotation.z = .25;
+    const leaf = mk(new THREE.SphereGeometry(s * .22, 8, 6), paint('#4a7a2a', .8), s * .2, s * 1.28, s * .1, g); leaf.scale.set(1.3, .15, .8); }
   // simple furniture built at local coordinates
   const F = {
     counter(x, z, w, d, top) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); scene.add(g); const body = paint('#f0ece4', .55), dark = paint('#3a3430', .6);
@@ -8675,7 +8685,9 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   function tree(x, z, kind, s) { s = s || 1; const bark = paint('#4a3424', .95); cyl(.15 * s, .22 * s, 2 * s, bark, X(x), s, Z(z), 8); colL(x - .25, x + .25, z - .25, z + .25, 2);
     if (kind === 'pine' || kind === 'snowpine') { for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry((1.5 - k * .35) * s, 1.6 * s, 10), paint('#1f4a2a', .9)); c.position.set(X(x), (1.6 + k * .9) * s, Z(z)); c.castShadow = true; scene.add(c); if (kind === 'snowpine') { const sn = new THREE.Mesh(new THREE.ConeGeometry((1.0 - k * .25) * s, .6 * s, 10), paint('#f4f8ff', .9)); sn.position.set(X(x), (2.1 + k * .9) * s, Z(z)); scene.add(sn); } } }
     else if (kind === 'palm') { const t = cyl(.12 * s, .18 * s, 4 * s, bark, X(x), 2 * s, Z(z), 8); t.rotation.z = .12; for (let k = 0; k < 7; k++) { const l = new THREE.Mesh(new THREE.ConeGeometry(.35 * s, 2.4 * s, 4), paint('#3a8a3a', .8)); l.scale.z = .15; l.position.set(X(x + .4 * s), 4.1 * s, Z(z)); l.rotation.set(0, k * .9, 1.9); scene.add(l); } }
-    else { const cr = new THREE.Mesh(new THREE.SphereGeometry(1.6 * s, 12, 10), paint(kind, .95)); cr.position.set(X(x), 2.9 * s, Z(z)); cr.castShadow = true; scene.add(cr); } }
+    else { const base = paint(kind, .95).color.clone(); for (let b = 0; b < 3; b++) { const br = cyl(.05 * s, .08 * s, 1.1 * s, bark, X(x + Math.cos(b * 2.1) * .35 * s), 2.2 * s, Z(z + Math.sin(b * 2.1) * .35 * s), 6); br.rotation.set(Math.sin(b * 2.1) * .7, 0, -Math.cos(b * 2.1) * .7); }
+      for (let k = 0; k < 9; k++) { const a = k * 2.399, r = k ? (.6 + (k % 3) * .35) * s : 0, c = base.clone().offsetHSL((k % 3 - 1) * .02, 0, (k % 4 - 1.5) * .05);
+        const cl = new THREE.Mesh(new THREE.IcosahedronGeometry((k ? .85 + (k % 3) * .2 : 1.2) * s, 1), new THREE.MeshStandardMaterial({ color: c, roughness: .95, flatShading: true })); cl.position.set(X(x + Math.cos(a) * r), (2.9 + (k ? ((k % 3) - 1) * .45 : .3)) * s, Z(z + Math.sin(a) * r)); cl.castShadow = true; scene.add(cl); } } }
 
   // ---------- ☀️ SUMMER: a wide bright beach bungalow with a veranda ----------
   WHH.summer = { O: new THREE.Vector3(0, 0, -300), start: [0, 22, 0], winCol: '#8ac8f0', winGlow: '#3a6a8a',
@@ -8787,8 +8799,8 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       gable(-10, 8, -2, 6, 3, true, paint('#3a3434', .8), false, .6); gable(-10, -2, -10, -2.6, 3, false, paint('#3a3434', .8), false, .6);
       // porch with pumpkins and hay bales, a fence
       const pr = box(4, .15, 2.2, paint('#3a3434'), X(0), 2.8, Z(7.2)); pr.rotation.x = -.12; for (const x of [-1.8, 1.8]) { cyl(.08, .08, 2.8, paint('#f4f0e8', .5), X(x), 1.4, Z(8.2), 8); colL(x - .1, x + .1, 8.1, 8.3, 2.8); }
-      for (const [x, z, s] of [[-1.4, 7, .3], [1.5, 7.1, .25], [3, 9, .35], [-3.5, 9.5, .3]]) { const p = sph(s, paint('#d8641a', .6), X(x), s * .8, Z(z)); p.scale.y = .8; }
-      for (const [x, z] of [[-6, 9], [-7.3, 9.2], [9, 2]]) { box(1.2, .6, .7, paint('#d8b860', 1), X(x), .3, Z(z)); colL(x - .6, x + .6, z - .35, z + .35, .6); }
+      for (const [x, z, s, c] of [[-1.4, 7, .3], [1.5, 7.1, .25], [3, 9, .35], [-3.5, 9.5, .3], [-1.0, 7.4, .18, '#e8a030'], [3.5, 8.6, .2, '#f0e0c0']]) pumpkin(x, z, s, c);
+      hayBale(-6, 9, .05); hayBale(-7.3, 9.2, -.08); hayBale(-6.6, 9.1, .02); roundBale(9, 2); roundBale(10.6, 4.5);
       for (let x = -14; x <= 14; x += 2) if (Math.abs(x) > 2) { box(.08, .9, .08, paint('#f4f0e8', .7), X(x), .45, Z(16)); } box(12, .08, .05, paint('#f4f0e8', .7), X(-8), .7, Z(16)); box(12, .08, .05, paint('#f4f0e8', .7), X(8), .7, Z(16));
       // dining room: big table (the harvest basket goes here), sideboard, portraits
       F.diningSet(-6, 2.5, 2.4, 1.1, 6, '#7a4a2a'); box(.5, .9, 1.8, WM.dark, X(-9.7), .45, Z(2.5)); colL(-9.95, -9.45, 1.6, 3.4, .9); F.rugAt(-6, 2.5, 4, 2.8, 0, '#8a3a2a'); F.plant(-9.4, -1.4);
@@ -8805,7 +8817,19 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       hideSpot('Hide in the big barrel', [[X(-2.6), .6, Z(-8.3)], [.9, 1.2, .9]], [X(-2.6), .7, Z(-8.3)], 0, [X(-3.6), 0, Z(-7.6)]);
     },
     goalModel(g) { cyl(.32, .24, .2, twood('#8a6a3a', 1, 1), 0, .1, 0, 14, g); const h = new THREE.Mesh(new THREE.TorusGeometry(.28, .02, 6, 18, Math.PI), paint('#6a4a2a')); h.position.y = .2; g.add(h); },
-    rideModel(g) { const body = paint('#2a8a3a', .5), t = paint('#1a1a1a', .8); box(1.2, .8, 2, body, 0, .9, 0, g); box(1, 1, .9, paint('#3a3a3a', .3), 0, 1.7, -.4, g); for (const [x, z, r] of [[-.75, -.6, .65], [.75, -.6, .65], [-.7, .75, .38], [.7, .75, .38]]) { const w = cyl(r, r, .3, t, x, r, z, 18, g); w.rotation.z = Math.PI / 2; } cyl(.06, .06, .8, paint('#555'), .3, 1.6, .7, 8, g); } };
+    rideModel(g) { const body = new THREE.MeshPhysicalMaterial({ color: lin('#2f8f3c'), roughness: .35, clearcoat: .6 }), dark = paint('#1c1c1c', .6), tyre = paint('#161616', .95), rim = paint('#e8c020', .4), glass = new THREE.MeshPhysicalMaterial({ color: lin('#9fc8d8'), roughness: .05, transparent: true, opacity: .35 }), ch = CHROME();
+      box(.9, .35, 2.4, dark, 0, .6, .1, g); // frame
+      box(.8, .6, 1.3, body, 0, 1.05, .75, g); const hoodTop = mk(new THREE.CylinderGeometry(.4, .4, 1.3, 16, 1, false, 0, Math.PI), body, 0, 1.35, .75, g); hoodTop.rotation.x = Math.PI / 2; hoodTop.rotation.z = Math.PI / 2;
+      box(.7, .5, .04, dark, 0, 1.05, 1.41, g); for (let k = 0; k < 6; k++) box(.66, .02, .05, ch, 0, .85 + k * .08, 1.43, g); for (const s2 of [-.28, .28]) { const hl = cyl(.08, .08, .06, new THREE.MeshStandardMaterial({ color: lin('#fff8d0'), emissive: lin('#ffe9a0'), emissiveIntensity: .8 }), s2, 1.3, 1.42, 16, g); hl.rotation.x = Math.PI / 2; }
+      box(1.0, .12, 1.1, body, 0, .95, -.55, g); box(.5, .12, .45, dark, 0, 1.12, -.6, g); box(.5, .45, .08, dark, 0, 1.35, -.82, g); // seat
+      const sw = mk(new THREE.TorusGeometry(.17, .025, 8, 20), dark, 0, 1.45, -.2, g); sw.rotation.x = -1.0; cyl(.025, .025, .4, dark, 0, 1.3, -.1, 8, g).rotation.x = .55;
+      for (const [x2, z2] of [[-.5, -.05], [.5, -.05], [-.5, -1.05], [.5, -1.05]]) box(.05, 1.15, .05, dark, x2, 1.55, z2, g); box(1.15, .07, 1.15, body, 0, 2.15, -.55, g);
+      for (const [w2, h2, d2, x2, z2] of [[.95, .9, .02, 0, -.03], [.95, .9, .02, 0, -1.07], [.02, .9, .95, -.52, -.55], [.02, .9, .95, .52, -.55]]) box(w2, h2, d2, glass, x2, 1.6, z2, g);
+      for (const [x2, z2, r, wdt] of [[-.72, -.6, .72, .38], [.72, -.6, .72, .38], [-.58, .95, .4, .24], [.58, .95, .4, .24]]) { const tw = mk(new THREE.CylinderGeometry(r, r, wdt, 28), tyre, x2, r, z2, g); tw.rotation.z = Math.PI / 2;
+        for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, lug = box(wdt * .9, .06, .14, tyre, x2, r + Math.sin(a) * r, z2 + Math.cos(a) * r, g); lug.rotation.x = -a; }
+        const hub = mk(new THREE.CylinderGeometry(r * .55, r * .55, wdt + .02, 20), rim, x2, r, z2, g); hub.rotation.z = Math.PI / 2; const cap = mk(new THREE.CylinderGeometry(r * .15, r * .15, wdt + .06, 12), ch, x2, r, z2, g); cap.rotation.z = Math.PI / 2; }
+      for (const s2 of [-1, 1]) { const f = mk(new THREE.CylinderGeometry(.8, .8, .42, 20, 1, true, -Math.PI / 2, Math.PI), body, s2 * .72, .72, -.6, g); f.rotation.z = Math.PI / 2; f.material.side = THREE.DoubleSide; }
+      cyl(.05, .05, 1.0, dark, .28, 1.75, 1.1, 10, g); cyl(.07, .05, .1, dark, .28, 2.28, 1.1, 10, g); } };
 
   // build a world house the first time it is needed
   function buildWH(th) { const W = WHH[th]; if (W.built) return W; HO = W.O; WHH.cur = W; const c0 = COL.length; const def = W.def(); W.defv = def; W.cur = def; WHH.cur.def = def;
@@ -9082,9 +9106,11 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     const relang = () => setTimeout(() => { if ($('rulesS').hidden) return; showRules(); $('langSel').hidden = false; lock(); check(); }, 50);
     $('langSel').addEventListener('change', relang);
     ok.onclick = e => { if (locked) { panel.scrollBy({ top: panel.clientHeight * .8, behavior: 'smooth' }); return; }
-      META.seenRules = true; saveMeta(); panel.removeEventListener('scroll', check); $('langSel').removeEventListener('change', relang); ok.onclick = orig; ok.style.opacity = 1; window.__rulesPlain = false; orig.call(ok, e); };
+      META.seenRules = true; META.rulesLogin = loginMark(); saveMeta(); panel.removeEventListener('scroll', check); $('langSel').removeEventListener('change', relang); ok.onclick = orig; ok.style.opacity = 1; window.__rulesPlain = false; orig.call(ok, e); };
   }
-  setTimeout(() => { try { if (window.__ACC && !META.seenRules) forceRules(); } catch (e) {} }, 700);
+  // every time someone signs in (also into an old account) the rules come first
+  const loginMark = () => { try { return localStorage.getItem('acc_login') || ''; } catch (e) { return ''; } };
+  setTimeout(() => { try { if (window.__ACC && (!META.seenRules || META.rulesLogin !== loginMark())) forceRules(); } catch (e) {} }, 700);
 }
 // ================= sign out of the account: a button in the menu and in the pause menu =================
 {
