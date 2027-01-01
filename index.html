@@ -8384,8 +8384,14 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   function zzzSprite() { if (zzz) return zzz; const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'); x.font = 'bold 56px sans-serif'; x.fillStyle = '#cfe8ff'; x.strokeStyle = '#1a2a4a'; x.lineWidth = 6; x.strokeText('z Z', 14, 80); x.fillText('z Z', 14, 80);
     zzz = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); zzz.scale.set(.7, .7, .7); zzz.visible = false; scene.add(zzz); return zzz; }
   // Barry lies on his bed, asleep
-  function lieDown() { const b = bedOf(); if (!b) return; C.sleep = true; C.x = b[0]; C.z = b[1]; chaser.visible = true; chaser.rotation.set(-Math.PI / 2, 0, 0); chaser.position.set(LV.O.x + b[0], .98, LV.O.z + b[1] + .9); const Lb = chaser.userData.limbs; if (Lb && Lb.l0) { Lb.l0.rotation.x = Lb.l1.rotation.x = Lb.a0.rotation.x = Lb.a1.rotation.x = 0; Lb.body.position.y = 0; Lb.head.rotation.y = 0; } const z = zzzSprite(); z.visible = true; z.position.set(LV.O.x + b[0], 1.55, LV.O.z + b[1] - .7); }
-  function getUp() { const b = bedOf(); C.sleep = false; if (zzz) zzz.visible = false; chaser.rotation.set(0, 0, 0); if (b) { C.x = b[0] + 1.1; C.z = b[1] + .6; } }
+  let quilt = null;
+  function quiltFor(b) { if (!quilt) { quilt = new THREE.Group(); const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#6a4a9a'; x.fillRect(0, 0, 128, 128); for (let i = 0; i < 40; i++) { x.fillStyle = i % 2 ? '#8a6ac0' : '#5a3e88'; x.beginPath(); x.arc((i * 37) % 128, (i * 53) % 128, 4 + (i % 3) * 2, 0, 7); x.fill(); } x.fillStyle = '#f4d860'; for (let i = 0; i < 12; i++) { x.beginPath(); x.arc((i * 71 + 20) % 128, (i * 29 + 10) % 128, 2.2, 0, 7); x.fill(); }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(3, 3); const m = new THREE.MeshStandardMaterial({ map: t, roughness: .95 });
+      box(1.42, .05, 1.5, m, 0, -.21, .3, quilt); const hump = new THREE.Mesh(new THREE.SphereGeometry(.6, 32, 20), m); hump.scale.set(1.15, 1.35, 1.25); hump.position.set(0, -.26, .15); quilt.add(hump); const fold = new THREE.Mesh(new THREE.CylinderGeometry(.08, .08, 1.0, 14), new THREE.MeshStandardMaterial({ color: lin('#f4ecff'), roughness: .9 })); fold.rotation.z = Math.PI / 2; fold.position.set(0, .02, -.58); quilt.add(fold);
+      quilt.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(quilt); }
+    quilt.position.set(LV.O.x + b[0], .9, LV.O.z + b[1]); quilt.visible = true; return quilt; }
+  function lieDown() { const b = bedOf(); if (!b) return; quiltFor(b); C.sleep = true; C.x = b[0]; C.z = b[1]; chaser.visible = true; chaser.rotation.set(-Math.PI / 2, 0, 0); chaser.scale.setScalar(.75); chaser.position.set(LV.O.x + b[0], .98, LV.O.z + b[1] + 1.0); const Lb = chaser.userData.limbs; if (Lb && Lb.l0) { Lb.l0.rotation.x = Lb.l1.rotation.x = Lb.a0.rotation.x = Lb.a1.rotation.x = 0; Lb.body.position.y = 0; Lb.head.rotation.y = 0; } const z = zzzSprite(); z.visible = true; z.position.set(LV.O.x + b[0], 1.55, LV.O.z + b[1] - .7); }
+  function getUp() { const b = bedOf(); C.sleep = false; if (quilt) quilt.visible = false; chaser.scale.setScalar(.9); if (zzz) zzz.visible = false; chaser.rotation.set(0, 0, 0); if (b) { C.x = b[0] + 1.1; C.z = b[1] + .6; } }
   const C = { x: 0, z: 0, path: [], state: 'wait', t: 0, lost: 0, face: 0, walk: 0, stepT: 0, seen: false, catchT: 0 };
   let LV = null; // the current level description
   const nodePos = k => LV.nodes[k];
@@ -8905,7 +8911,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     if (!s.key) return null; const p = W.ride.position; return new THREE.Vector3(p.x, 1, p.z); }
   window.__WHH = WHH;
   // hot / cold: how near is the closest hidden thing?
-  const hc = document.createElement('div'); hc.id = 'hotcold'; hc.hidden = true; hc.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:8;font:900 17px system-ui;color:#fff;padding:6px 16px;border-radius:999px;pointer-events:none;transition:background .4s;box-shadow:0 2px 10px rgba(0,0,0,.4)'; document.body.appendChild(hc);
+  const hc = document.createElement('div'); hc.id = 'hotcold'; hc.hidden = true; hc.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;font:900 17px system-ui;color:#fff;padding:6px 16px;border-radius:999px;pointer-events:none;transition:background .4s;box-shadow:0 2px 10px rgba(0,0,0,.4)'; document.body.appendChild(hc);
   setInterval(() => { try { const W = G && G.level === 'wh' && mode === 'game' && WHH[G.lv.th]; const s = W && G.lv; if (!W) { hc.hidden = true; return; }
       const want = IDS3.filter(id => !s.got[id] && !s.placed[id]).map(id => W.items[id].position); if (!want.length && IDS3.every(id => s.placed[id]) && !s.key) want.push(W.key.position);
       if (!want.length) { hc.hidden = true; return; } const d = Math.min(...want.map(p => Math.hypot(p.x - P.x, p.z - P.z)));
