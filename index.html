@@ -8374,6 +8374,14 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   function makeChaser() { if (chaser) return chaser; chaser = barry.clone(true); chaser.traverse(o => { if (o.isPointLight) o.intensity = 0; }); if (chaser.userData.zzz) chaser.userData.zzz = null; chaser.visible = false; scene.add(chaser);
     chaser.traverse(o => { if (o.isSprite) o.visible = false; }); return chaser; }
   const REST = () => 300 * ((window.DIFF && DIFF.calm) ? DIFF.calm / 120 : 1);
+  const WH_BED = { summer: [-3, -4.85], winter: [1.5, -5.85], autumn: [-9.2, -8.9] };
+  const bedOf = () => G && G.level === 'wh' && G.lv && WH_BED[G.lv.th];
+  let zzz = null;
+  function zzzSprite() { if (zzz) return zzz; const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'); x.font = 'bold 56px sans-serif'; x.fillStyle = '#cfe8ff'; x.strokeStyle = '#1a2a4a'; x.lineWidth = 6; x.strokeText('z Z', 14, 80); x.fillText('z Z', 14, 80);
+    zzz = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false })); zzz.scale.set(.7, .7, .7); zzz.visible = false; scene.add(zzz); return zzz; }
+  // Barry lies on his bed, asleep
+  function lieDown() { const b = bedOf(); if (!b) return; C.sleep = true; C.x = b[0]; C.z = b[1]; chaser.visible = true; chaser.rotation.set(-Math.PI / 2, 0, 0); chaser.position.set(LV.O.x + b[0], .62, LV.O.z + b[1] + .95); const z = zzzSprite(); z.visible = true; z.position.set(LV.O.x + b[0], 1.35, LV.O.z + b[1] - .7); }
+  function getUp() { const b = bedOf(); C.sleep = false; if (zzz) zzz.visible = false; chaser.rotation.set(0, 0, 0); if (b) { C.x = b[0] + 1.1; C.z = b[1] + .6; } }
   const C = { x: 0, z: 0, path: [], state: 'wait', t: 0, lost: 0, face: 0, walk: 0, stepT: 0, seen: false, catchT: 0 };
   let LV = null; // the current level description
   const nodePos = k => LV.nodes[k];
@@ -8384,15 +8392,16 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   function chaserReset(far) { const keys = Object.keys(LV.nodes); let best = keys[0], bd = -1; for (const k of keys) { const n = LV.nodes[k], d = Math.hypot(n[0] - lx(), n[1] - lz()); if (d > bd) { bd = d; best = k; } } const n = LV.nodes[far ? best : LV.chaserStart]; C.x = n[0]; C.z = n[1]; C.path = []; C.state = 'patrol'; C.lost = 0; }
   function chaserStep(dt) {
     const sp = (window.DIFF ? DIFF.speed : 1);
-    if (C.state === 'wait') { C.t -= dt; if (C.t <= 0) { C.state = 'patrol'; C.huntT = 80; const bn = $('wakeBanner'); bn.textContent = '😱 ' + L('BARRY IS COMING! HIDE!'); bn.hidden = false; setTimeout(() => bn.hidden = true, 3000); SFX.tone(70, 'sawtooth', 1.2, .6, null, 40); } chaser.visible = C.state !== 'wait'; return; }
+    if (C.state === 'wait') { C.t -= dt; if (C.sleep && zzz) zzz.position.y = 1.35 + Math.sin(Date.now() / 400) * .08; if (C.t <= 0) { if (C.sleep) getUp(); C.state = 'patrol'; C.huntT = 80; const bn = $('wakeBanner'); bn.textContent = '😱 ' + L('BARRY IS COMING! HIDE!'); bn.hidden = false; setTimeout(() => bn.hidden = true, 3000); SFX.tone(70, 'sawtooth', 1.2, .6, null, 40); } chaser.visible = C.state !== 'wait' || !!C.sleep; return; }
     chaser.visible = true;
     const px = lx(), pz = lz(), d = Math.hypot(px - C.x, pz - C.z);
     const outside = G.level === 'wh' && !window.__inWHroom; // Barry never leaves the house
-    const sees = !outside && !P.hidden && d < 11 && losClear(C.x, C.z, px, pz);
-    const hears = !outside && !P.hidden && P.run && d < 7;
+    const sees = C.state !== 'home' && !outside && !P.hidden && d < 11 && losClear(C.x, C.z, px, pz);
+    const hears = C.state !== 'home' && !outside && !P.hidden && P.run && d < 7;
     if (outside && C.state === 'chase') { C.state = 'patrol'; C.path = []; }
     // after a while Barry gets tired and goes to rest for about 5 minutes
-    C.huntT = (C.huntT || 0) - dt; if (C.state !== 'chase' && C.huntT <= 0) { C.state = 'wait'; C.t = REST(); chaser.visible = false; sub('😴 ' + L('Barry got tired and went to rest. He will come back in about {0} minutes.', Math.round(C.t / 60)), 5000); return; }
+    C.huntT = (C.huntT || 0) - dt; if (C.state !== 'chase' && C.state !== 'home' && C.huntT <= 0 && bedOf()) { const b = bedOf(); C.state = 'home'; C.path = graphPath(nearNode(C.x, C.z), nearNode(b[0], b[1])); sub('😴 ' + L('Barry got tired and went to rest. He will come back in about {0} minutes.', Math.round(REST() / 60)), 5000); }
+    if (C.state !== 'chase' && C.state !== 'home' && C.huntT <= 0) { C.state = 'wait'; C.t = REST(); chaser.visible = false; sub('😴 ' + L('Barry got tired and went to rest. He will come back in about {0} minutes.', Math.round(C.t / 60)), 5000); return; }
     if (C.catchT > 0) C.catchT -= dt;
     if ((sees || hears) && !(C.cool > 0)) { if (C.state !== 'chase') { C.state = 'chase'; sub('🧔 Barry: ' + L(pick(['I SEE you!', 'COME OUT, COME OUT!', 'WHERE ARE YOU GOING?!'])), 2500); SFX.tone(110, 'square', .5, .3, null, 70); } C.lost = 0; C.tx = px; C.tz = pz; }
     let tx, tz, speed;
@@ -8400,12 +8409,13 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       tx = C.tx; tz = C.tz; speed = 3.5 * sp; if (Math.hypot(tx - C.x, tz - C.z) < .4 && !sees) C.lost += 1; }
     if (C.state === 'patrol') { if (!C.path.length) { const keys = Object.keys(LV.nodes); C.path = graphPath(nearNode(C.x, C.z), pick(keys)); if (!C.path.length) C.path = [pick(keys)]; }
       const n = nodePos(C.path[0]); tx = n[0]; tz = n[1]; speed = (C.cool > 0 ? 3.2 : 2.0) * sp; if (Math.hypot(tx - C.x, tz - C.z) < .35) C.path.shift(); }
+    if (C.state === 'home') { const b = bedOf(); if (C.path.length) { const n = nodePos(C.path[0]); tx = n[0]; tz = n[1]; if (Math.hypot(tx - C.x, tz - C.z) < .35) C.path.shift(); } else { tx = b[0] + 1.1; tz = b[1] + .6; if (Math.hypot(tx - C.x, tz - C.z) < .4) { C.state = 'wait'; C.t = REST(); lieDown(); return; } } speed = 1.6 * sp; }
     const dx = tx - C.x, dz = tz - C.z, l = Math.hypot(dx, dz);
     if (l > .05) { const o = { x: LV.O.x + C.x + dx / l * Math.min(l, speed * dt), z: LV.O.z + C.z + dz / l * Math.min(l, speed * dt) }; collide(o, .35, 0); C.x = o.x - LV.O.x; C.z = o.z - LV.O.z; C.face = Math.atan2(dx, dz); C.walk += dt * speed * 3;
       C.stepT -= dt; if (C.stepT <= 0) { C.stepT = C.state === 'chase' ? .38 : .6; const ds = Math.hypot(C.x - px, C.z - pz); if (ds < 20) SFX.noise(.12, 120, 1, .5 * (1 - ds / 20), new THREE.Vector3(LV.O.x + C.x, 0, LV.O.z + C.z), 'lowpass'); } }
     chaser.position.set(LV.O.x + C.x, Math.abs(Math.sin(C.walk)) * .06, LV.O.z + C.z); chaser.rotation.set(0, C.face, Math.sin(C.walk) * .04);
     // stuck on a corner while chasing? walk round by the paths
-    C.chk = (C.chk || 0) + dt; if (C.chk > 1) { const mv = Math.hypot(C.x - (C.ox || 0), C.z - (C.oz || 0)); C.ox = C.x; C.oz = C.z; C.chk = 0; if (C.state === 'chase' && mv < .5) { C.state = 'patrol'; C.path = graphPath(nearNode(C.x, C.z), nearNode(px, pz)); C.lost = 0; C.cool = 2.5; } }
+    C.chk = (C.chk || 0) + dt; if (C.chk > 1) { const mv = Math.hypot(C.x - (C.ox || 0), C.z - (C.oz || 0)); C.ox = C.x; C.oz = C.z; C.chk = 0; if (C.state === 'home' && mv < .1) { C.state = 'wait'; C.t = REST(); lieDown(); return; } if (C.state === 'chase' && mv < .5) { C.state = 'patrol'; C.path = graphPath(nearNode(C.x, C.z), nearNode(px, pz)); C.lost = 0; C.cool = 2.5; } }
     if (C.cool > 0) C.cool -= dt;
     // caught!
     if (!P.hidden && d < 1.1 && C.catchT <= 0) { C.catchT = 4; SFX.tone(60, 'sawtooth', 1, .7, null, 30); $('fear').style.opacity = 1; setTimeout(() => $('fear').style.opacity = 0, 600);
@@ -8577,15 +8587,54 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   let HO = null; // offset of the house being built
   const X = x => HO.x + x, Z = z => HO.z + z;
   const colL = (x1, x2, z1, z2, h) => addCol(X(x1), X(x2), Z(z1), Z(z2), 0, h || 1);
+  // little helper: a mesh from any geometry, placed inside a group
+  function mk(geo, mat, x, y, z, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; (parent || scene).add(m); return m; }
+  const CHROME = () => new THREE.MeshStandardMaterial({ color: lin('#dfe4ea'), metalness: .95, roughness: .12 });
+  const PORC = () => new THREE.MeshPhysicalMaterial({ color: lin('#fbfbf8'), roughness: .12, clearcoat: .8, clearcoatRoughness: .1 });
   // simple furniture built at local coordinates
   const F = {
-    counter(x, z, w, d, top) { box(w, .86, d, paint('#f0ece4', .6), X(x), .43, Z(z)); box(w + .04, .05, d + .04, paint(top || '#c8c0b0', .35), X(x), .885, Z(z)); colL(x - w / 2, x + w / 2, z - d / 2, z + d / 2, .9); },
-    stove(x, z) { box(.8, .9, .65, paint('#1a1a1c', .4), X(x), .45, Z(z)); for (const [a, b] of [[-.18, -.15], [.18, -.15], [-.18, .15], [.18, .15]]) cyl(.09, .09, .02, paint('#3a3a3a', .3), X(x + a), .91, Z(z + b), 16); colL(x - .4, x + .4, z - .33, z + .33, .9); },
-    fridge(x, z) { box(.8, 1.9, .7, paint('#e8eef0', .25), X(x), .95, Z(z)); box(.04, .5, .04, paint('#999', .3), X(x + .3), 1.3, Z(z + .36)); colL(x - .4, x + .4, z - .35, z + .35, 1.9); },
-    tub(x, z, ry) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); g.rotation.y = ry || 0; scene.add(g); box(.8, .55, 1.7, paint('#f4f4f0', .2), 0, .28, 0, g); box(.62, .05, 1.5, new THREE.MeshPhysicalMaterial({ color: lin('#bfe0ee'), roughness: .05 }), 0, .5, 0, g); const s = Math.abs(Math.sin(ry || 0)) > .5; colL(x - (s ? .85 : .4), x + (s ? .85 : .4), z - (s ? .4 : .85), z + (s ? .4 : .85), .55); },
-    toilet(x, z, ry) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); g.rotation.y = ry || 0; scene.add(g); const w = paint('#f8f8f6', .2); cyl(.17, .14, .4, w, 0, .2, .05, 14, g); box(.4, .4, .18, w, 0, .6, -.2, g); cyl(.2, .2, .04, w, 0, .42, .07, 16, g); colL(x - .25, x + .25, z - .3, z + .3, .8); },
-    sink(x, z, ry) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); g.rotation.y = ry || 0; scene.add(g); const w = paint('#f8f8f6', .2); cyl(.08, .1, .8, w, 0, .4, 0, 12, g); box(.55, .14, .42, w, 0, .85, 0, g); const m = new THREE.Mesh(new THREE.PlaneGeometry(.5, .6), new THREE.MeshPhysicalMaterial({ color: lin('#c8d8e0'), metalness: .9, roughness: .05 })); m.position.set(0, 1.45, -.2); g.add(m); colL(x - .3, x + .3, z - .25, z + .25, .9); },
-    wardrobe(x, z, ry, col, label) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); g.rotation.y = ry || 0; scene.add(g); const m = paint(col || '#8a6a4a', .6); box(1.2, 2.1, .6, m, 0, 1.05, 0, g); box(.02, 1.9, .02, paint('#3a2a1a'), 0, 1.05, .31, g); for (const s of [-1, 1]) sph(.03, paint('#c8a860', .3), s * .08, 1.1, .32, g); const sw = Math.abs(Math.sin(ry || 0)) > .5; colL(x - (sw ? .3 : .6), x + (sw ? .3 : .6), z - (sw ? .6 : .3), z + (sw ? .6 : .3), 2.1);
+    counter(x, z, w, d, top) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); scene.add(g); const body = paint('#f0ece4', .55), dark = paint('#3a3430', .6);
+      box(w, .08, d - .06, dark, 0, .04, .03, g); box(w, .78, d, body, 0, .47, 0, g); const n = Math.max(1, Math.round(w / .6));
+      for (let i = 0; i < n; i++) { const cx = -w / 2 + w * (i + .5) / n; box(w / n - .03, .66, .02, paint('#f6f3ec', .45), cx, .47, d / 2 + .01, g); box(.14, .02, .025, CHROME(), cx, .72, d / 2 + .03, g); }
+      box(w + .04, .05, d + .04, paint(top || '#c8c0b0', .3), 0, .885, 0, g); box(w, .5, .02, paint('#e8eef2', .4), 0, 1.16, -d / 2 + .01, g);
+      colL(x - w / 2, x + w / 2, z - d / 2, z + d / 2, .9); },
+    stove(x, z) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); scene.add(g); box(.8, .9, .65, paint('#2a2a2e', .35), 0, .45, 0, g);
+      const glass = new THREE.MeshStandardMaterial({ color: lin('#101014'), roughness: .08, metalness: .2 }); box(.62, .4, .02, glass, 0, .42, .33, g); box(.6, .03, .03, CHROME(), 0, .7, .35, g);
+      box(.8, .02, .65, new THREE.MeshStandardMaterial({ color: lin('#0c0c0e'), roughness: .05 }), 0, .91, 0, g);
+      for (const [a, b, r] of [[-.2, -.15, .1], [.2, -.15, .08], [-.2, .15, .08], [.2, .15, .1]]) { const ring = mk(new THREE.TorusGeometry(r, .008, 6, 24), paint('#aa3322', .5), a, .925, b, g); ring.rotation.x = Math.PI / 2; }
+      for (let k = 0; k < 4; k++) cyl(.025, .025, .03, CHROME(), -.27 + k * .18, .8, .34, 12, g).rotation.x = Math.PI / 2;
+      colL(x - .4, x + .4, z - .33, z + .33, .9); },
+    fridge(x, z) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); scene.add(g); const w = paint('#eef2f4', .22); box(.8, 1.9, .7, w, 0, .95, 0, g);
+      box(.78, .01, .02, paint('#b8c0c4', .4), 0, 1.25, .355, g); box(.025, .35, .04, CHROME(), .3, 1.5, .38, g); box(.025, .55, .04, CHROME(), .3, .85, .38, g);
+      for (const s2 of [-1, 1]) box(.06, .04, .6, paint('#333', .6), s2 * .33, .02, 0, g);
+      colL(x - .4, x + .4, z - .35, z + .35, 1.9); },
+    tub(x, z, ry) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); g.rotation.y = ry || 0; scene.add(g); const p = PORC(), W2 = .82, L2 = 1.72, H2 = .56, t = .07;
+      // a real hollow tub: sides, bottom, rounded rim, water, tap and a towel
+      box(W2, H2 - .06, t, p, 0, (H2 - .06) / 2, -L2 / 2 + t / 2, g); box(W2, H2 - .06, t, p, 0, (H2 - .06) / 2, L2 / 2 - t / 2, g); box(t, H2 - .06, L2, p, -W2 / 2 + t / 2, (H2 - .06) / 2, 0, g); box(t, H2 - .06, L2, p, W2 / 2 - t / 2, (H2 - .06) / 2, 0, g); box(W2, .1, L2, p, 0, .05, 0, g);
+      for (const [a, b, c, d2] of [[0, -L2 / 2, W2 + .04, .1], [0, L2 / 2, W2 + .04, .1]]) { const r = mk(new THREE.CylinderGeometry(.05, .05, c, 12), p, a, H2 - .03, b, g); r.rotation.z = Math.PI / 2; }
+      for (const s2 of [-1, 1]) { const r = mk(new THREE.CylinderGeometry(.05, .05, L2, 12), p, s2 * W2 / 2, H2 - .03, 0, g); r.rotation.x = Math.PI / 2; }
+      const water = new THREE.Mesh(new THREE.PlaneGeometry(W2 - 2 * t, L2 - 2 * t), new THREE.MeshPhysicalMaterial({ color: lin('#9fd4ea'), roughness: .02, transparent: true, opacity: .7, transmission: .3 })); water.rotation.x = -Math.PI / 2; water.position.y = .38; g.add(water);
+      const ch = CHROME(); cyl(.025, .025, .22, ch, 0, H2 + .1, -L2 / 2 + .02, 10, g); const sp = cyl(.02, .02, .16, ch, 0, H2 + .2, -L2 / 2 + .1, 10, g); sp.rotation.x = Math.PI / 2; for (const s2 of [-1, 1]) sph(.035, ch, s2 * .12, H2 + .06, -L2 / 2 + .02, g);
+      box(.35, .02, .5, paint('#ffb8c8', 1), W2 / 2 - .05, H2 + .01, .3, g); box(.02, .3, .5, paint('#ffb8c8', 1), W2 / 2 + .03, H2 - .14, .3, g);
+      const s = Math.abs(Math.sin(ry || 0)) > .5; colL(x - (s ? .86 : .41), x + (s ? .86 : .41), z - (s ? .41 : .86), z + (s ? .41 : .86), .56); },
+    toilet(x, z, ry) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); g.rotation.y = ry || 0; scene.add(g); const p = PORC();
+      cyl(.13, .17, .36, p, 0, .18, .02, 18, g); const bowl = mk(new THREE.SphereGeometry(.22, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), p, 0, .36, .08, g); bowl.rotation.x = Math.PI; bowl.scale.set(.9, .6, 1.15);
+      const seat = mk(new THREE.TorusGeometry(.17, .035, 10, 28), paint('#ffffff', .3), 0, .4, .09, g); seat.rotation.x = Math.PI / 2; seat.scale.set(.95, 1.2, 1);
+      const lid = mk(new THREE.CylinderGeometry(.19, .19, .025, 24), paint('#ffffff', .3), 0, .62, -.08, g); lid.rotation.x = -1.35; lid.scale.set(.95, 1, 1.2);
+      box(.42, .36, .18, p, 0, .62, -.22, g); box(.45, .04, .21, p, 0, .82, -.22, g); cyl(.03, .03, .015, CHROME(), 0, .845, -.22, 14, g);
+      colL(x - .25, x + .25, z - .32, z + .32, .8); },
+    sink(x, z, ry) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); g.rotation.y = ry || 0; scene.add(g); const p = PORC(), ch = CHROME();
+      cyl(.07, .12, .78, p, 0, .39, -.02, 16, g); const basin = mk(new THREE.SphereGeometry(.27, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), p, 0, .86, 0, g); basin.rotation.x = Math.PI; basin.scale.set(1, .45, .8);
+      const rim = mk(new THREE.TorusGeometry(.27, .025, 8, 32), p, 0, .86, 0, g); rim.rotation.x = Math.PI / 2; rim.scale.set(1, .8, 1);
+      cyl(.02, .025, .16, ch, 0, .94, -.2, 10, g); const sp = cyl(.015, .015, .12, ch, 0, 1.01, -.15, 10, g); sp.rotation.x = Math.PI / 2; sph(.03, ch, 0, 1.03, -.21, g);
+      const mir = new THREE.Mesh(new THREE.PlaneGeometry(.5, .65), new THREE.MeshPhysicalMaterial({ color: lin('#cfe0ea'), metalness: .95, roughness: .03 })); mir.position.set(0, 1.5, -.24); g.add(mir);
+      for (const [a, b, c, d2] of [[0, .335, .58, .04], [0, -.335, .58, .04], [.27, 0, .04, .7], [-.27, 0, .04, .7]]) box(c, d2, .03, paint('#c8a878', .5), a, 1.5 + b, -.235, g);
+      box(.45, .02, .1, p, 0, 1.13, -.2, g); cyl(.03, .025, .08, paint('#8ad0e8', .4), .12, 1.18, -.2, 10, g);
+      colL(x - .3, x + .3, z - .25, z + .25, .9); },
+    wardrobe(x, z, ry, col, label) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(z)); g.rotation.y = ry || 0; scene.add(g); const m = paint(col || '#8a6a4a', .55), edge = paint('#2a1f16', .7);
+      box(1.2, 2.0, .6, m, 0, 1.08, 0, g); box(1.28, .08, .66, m, 0, 2.12, 0, g); for (const [a, b] of [[-.55, -.25], [.55, -.25], [-.55, .25], [.55, .25]]) box(.06, .08, .06, edge, a, .04, b, g);
+      for (const s2 of [-1, 1]) { box(.56, 1.86, .02, m, s2 * .29, 1.08, .31, g); for (const [a, b, c, d2] of [[0, .78, .44, .03], [0, -.78, .44, .03], [.22, 0, .03, 1.56], [-.22, 0, .03, 1.56], [0, 0, .44, .03]]) box(c, d2, .015, edge, s2 * .29 + a, 1.08 + b, .325, g); box(.02, .16, .03, paint('#c8a860', .25), s2 * .04, 1.1, .34, g); }
+      const sw = Math.abs(Math.sin(ry || 0)) > .5; colL(x - (sw ? .3 : .6), x + (sw ? .3 : .6), z - (sw ? .6 : .3), z + (sw ? .6 : .3), 2.1);
       const fx = Math.sin(ry || 0), fz = Math.cos(ry || 0); hideSpot(label || 'Hide in the wardrobe', [[X(x), 1, Z(z)], sw ? [.7, 2, 1.3] : [1.3, 2, .7]], [X(x), 1.25, Z(z)], (ry || 0) + Math.PI, [X(x + fx * 1), 0, Z(z + fz * 1)]); },
     underBed(x, z, ex, ez) { hideSpot('Hide under the bed', [[X(x), .3, Z(z)], [1.2, .5, 1.8]], [X(x), .28, Z(z)], 0, [X(ex), 0, Z(ez)]); },
     diningSet(x, z, w, d, n, col) { table(X(x), Z(z), w, d, 0, twood(col || '#7a5030', 2, 2)); colL(x - w / 2, x + w / 2, z - d / 2, z + d / 2, .8); const k = Math.max(1, n / 2); for (let i = 0; i < k; i++) { const cx = x - w / 2 + w * (i + .5) / k; chair(X(cx), Z(z - d / 2 - .4), 0, 0); chair(X(cx), Z(z + d / 2 + .4), 0, Math.PI); } },
@@ -8650,7 +8699,12 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       const deck = new THREE.Mesh(new THREE.PlaneGeometry(24, 4.4), twood('#c8a070', 8, 2)); deck.rotation.x = -Math.PI / 2; deck.position.set(X(0), .02, Z(8.2)); scene.add(deck);
       for (const [a, b] of [[-12, -1], [1, 12]]) { box(b - a, .08, .08, paint('#ffffff', .5), X((a + b) / 2), .9, Z(10.4)); for (let x = a; x <= b; x += .5) cyl(.025, .025, .9, paint('#ffffff', .5), X(x), .45, Z(10.4), 6); colL(a, b, 10.3, 10.5, 1); }
       // deck chairs and a parasol on the veranda
-      for (const x of [-8, -5.5]) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(8.4)); scene.add(g); const c = box(.6, .06, 1.6, paint('#ff7a5a', .8), 0, .35, 0, g); c.rotation.x = -.25; box(.6, .3, .06, paint('#ffffff'), 0, .2, .7, g); colL(x - .35, x + .35, 7.6, 9.2, .6); }
+      for (const [x, col] of [[-8, '#ff7a5a'], [-5.5, '#4ab8d8']]) { const g = new THREE.Group(); g.position.set(X(x), 0, Z(8.4)); scene.add(g); const wd = twood('#c89a6a', 1, 2, .7);
+        for (const s2 of [-1, 1]) box(.05, .05, 1.3, wd, s2 * .3, .3, .25, g); for (const [a, b] of [[-.3, .8], [.3, .8], [-.3, -.3], [.3, -.3]]) box(.05, .3, .05, wd, a, .15, b, g);
+        for (let k = 0; k < 9; k++) box(.6, .025, .1, wd, 0, .33, .85 - k * .13, g);
+        const back = new THREE.Group(); back.position.set(0, .33, -.35); back.rotation.x = .9; g.add(back); for (let k = 0; k < 5; k++) box(.6, .025, .1, wd, 0, 0, -.06 - k * .13, back); for (const s2 of [-1, 1]) box(.05, .05, .7, wd, s2 * .3, -.02, -.33, back);
+        box(.52, .05, 1.1, paint(col, .9), 0, .37, .3, g); const cb = box(.52, .05, .62, paint(col, .9), 0, .04, -.34, back); cb.position.y = .04;
+        box(.3, .012, .5, paint('#ffffff', 1), .05, .4, .35, g); colL(x - .35, x + .35, 7.6, 9.2, .6); }
       // ---- inside ----
       // Lily's room: pink bed, wardrobe, toys
       bed(X(-10.9), Z(4.6), 0, Math.PI / 2, 1, 2, '#ff9ab8'); F.underBed(-10.9, 4.6, -9.3, 3); F.wardrobe(-5.45, 5.1, -Math.PI / 2, '#f4c8d8'); F.rugAt(-8.5, 3.5, 2, 1.4, 0, '#ffb8d0'); F.lamp(-11.6, 2.6); for (let k = 0; k < 4; k++) sph(.12, paint(['#ff5a5a', '#5ab8ff', '#ffd23a', '#5ae07a'][k], .5), X(-7 + k * .3), .12, Z(5.5));
@@ -8784,7 +8838,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     if (fresh || !G.lv || G.lv.th !== th) { const idx = shuffle(W.spots.map((_, i) => i)); G.lv = { th, spots: idx.slice(0, 3), keySpot: idx[3], got: {}, placed: {}, key: false }; G.pos = null; G.inv = []; }
     G.level = 'wh'; LV = W.lv; makeChaser(); try { if (HOUSE_LIGHTS) setHouseLights(false); } catch (e) {} G.flags.gateOpened = G.flags.gateLocked = true; G.taken.flashlight = true; G.lightOn = true; handLight.visible = true; G.battery = 1; if (th === 'summer' || th === 'winter') { G.taken.flashlight = false; G.lightOn = false; handLight.visible = false; } // bright worlds: no flashlight needed
     if (!G.pos || fresh) { P.x = W.O.x + W.start[0]; P.z = W.O.z + W.start[1]; P.yaw = W.start[2]; } P.y = 0;
-    dressWH(); chaserReset(false); C.state = 'wait'; C.t = fresh ? 60 * ((window.DIFF && DIFF.grace) ? DIFF.grace / 50 : 1) : 15; barry.visible = false; document.body.classList.add('inLevel', 'inWH'); if (fresh) initLvBots(); renderInv(); save(); }
+    dressWH(); chaserReset(false); C.state = 'wait'; C.t = fresh ? 60 * ((window.DIFF && DIFF.grace) ? DIFF.grace / 50 : 1) : 15; makeChaser(); lieDown(); barry.visible = false; document.body.classList.add('inLevel', 'inWH'); if (fresh) initLvBots(); renderInv(); save(); }
   function objWH() { const W = WHH[G.lv.th], s = G.lv, def = W.defv, st = window.__story(), got = IDS3.filter(id => s.got[id] || s.placed[id]).length;
     if (got < 3) { const id = IDS3.find(id => !s.got[id] && !s.placed[id]); const r = def.rooms.find(r => r.spots.includes(W.spots[s.spots[IDS3.indexOf(id)]])); return L('Find the {0} ({1}/3). Where to look: {2}', L(ITEM[id].n), got, L(r ? r.n : '')); }
     if (!IDS3.every(id => s.placed[id])) return L('Bring all 3 things to {0}', L(def.goal.name));
@@ -8806,7 +8860,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     try { if (HOUSE_LIGHTS) setHouseLights(false); } catch (e) {} G.level = n; G.flags.gateOpened = G.flags.gateLocked = true; G.storyShown = true; G.taken.flashlight = true; G.lightOn = true; handLight.visible = true; G.battery = 1;
     if (!G.pos || fresh) { P.x = LV.O.x + LV.start[0]; P.z = LV.O.z + LV.start[1]; P.yaw = LV.start[2]; } P.y = 0;
     if (n === 2) applyL2(); else applyL3();
-    chaserReset(false); C.state = 'wait'; C.t = fresh ? 45 * ((window.DIFF && DIFF.grace) ? DIFF.grace / 50 : 1) : 15; barry.visible = false; document.body.classList.add('inLevel');
+    if (C.sleep) getUp(); chaserReset(false); C.state = 'wait'; C.t = fresh ? 45 * ((window.DIFF && DIFF.grace) ? DIFF.grace / 50 : 1) : 15; barry.visible = false; document.body.classList.add('inLevel');
     if (fresh) initLvBots(); renderInv(); save(); if (fresh) setTimeout(() => { levelCard(n); sub(LVINFO[n][0] + ' ' + L('Level {0}', n) + ': ' + L(LVINFO[n][1]), 4000); }, 700); }
   const LVINFO = { 1: ['🏚️', 'The Whispering House', 'Explore the haunted house, do the tasks and escape by car.'], 2: ['🌳', 'The Garden of Echoes', 'Night falls over the old garden. Light 3 magic lanterns to open the gate to the pier, find 2 oars and escape across the lake by boat. Barry is walking the garden paths: hide in the bushes!'], 3: ['🏫', 'The Old School', 'You are locked in the old school at night! Find the janitor\'s key, switch off the alarm with the code from the blackboard, tie 3 curtains into a rope and climb out of the window. Barry is the night guard here: hide in the lockers!'] };
   function levelCard(n) { const [ic, t, d] = LVINFO[n]; openModal(b => { b.innerHTML = `<div class="puz" style="max-width:520px"><div style="font-size:44px">${ic}</div><small style="letter-spacing:2px;opacity:.7">${L('LEVEL {0}', n)}</small><h2 style="margin:.2em 0 .5em">${L(t)}</h2><p style="font-size:17px;line-height:1.45">${L(d)}</p><button class="btn" id="lvGo">${L('Start!')}</button></div>`; b.querySelector('#lvGo').onclick = () => closeModal(); }); }
@@ -9004,6 +9058,21 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       const html = `<h3 style="margin:4px 0 6px;color:#ffd27a">${ic} ${L(t)}</h3>` + list.map(([i, tt, d]) => `<div class="rule" style="background:rgba(120,80,20,.35);border:1px solid rgba(255,210,122,.35)"><span class="ic">${i}</span><div><b>${L(tt)}</b>${L(d)}</div></div>`).join('') + `<h3 style="margin:14px 0 6px;color:#d9c6ff">📜 ${L('General rules')}</h3>`;
       $('rulesBody').insertAdjacentHTML('afterbegin', html); $('rulesBody').scrollTop = 0; } catch (e) {}
   };
+}
+// ================= first time with a new account: read the rules first (the menu waits) =================
+{
+  function forceRules() {
+    showRules(); $('langSel').hidden = false; // the language can still be chosen
+    const ok = $('rulesOk'), panel = ok.closest('.panel'), orig = ok.onclick; let locked = true;
+    const lock = () => { locked = true; ok.style.opacity = .45; ok.textContent = '⬇️ ⬇️ ⬇️'; };
+    const check = () => { if (panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 30) { locked = false; ok.style.opacity = 1; ok.textContent = '✓ ' + L('GOT IT!'); } };
+    lock(); panel.scrollTop = 0; panel.addEventListener('scroll', check); setTimeout(check, 300);
+    const relang = () => setTimeout(() => { if ($('rulesS').hidden) return; showRules(); $('langSel').hidden = false; lock(); check(); }, 50);
+    $('langSel').addEventListener('change', relang);
+    ok.onclick = e => { if (locked) { panel.scrollBy({ top: panel.clientHeight * .8, behavior: 'smooth' }); return; }
+      META.seenRules = true; saveMeta(); panel.removeEventListener('scroll', check); $('langSel').removeEventListener('change', relang); ok.onclick = orig; ok.style.opacity = 1; orig.call(ok, e); };
+  }
+  setTimeout(() => { try { if (window.__ACC && !META.seenRules) forceRules(); } catch (e) {} }, 700);
 }
 
 }
