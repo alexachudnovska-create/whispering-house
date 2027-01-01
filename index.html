@@ -9052,17 +9052,27 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   window.XL = window.XL || {};
   ['ru', 'uk'].forEach((lg, i) => { const o = XL[lg] = XL[lg] || {}; for (const k in TR) o[k] = TR[k][i]; });
   const key = () => { const lv = G && G.level; if (lv === 2 || lv === 3) return 'lv' + lv; const th = (G && G.lv && G.lv.th) || META.theme; return WR[th] ? th : 'normal'; };
+  // How to play: first the general rules; tabs on top let you read about each house and level
+  const TABS = [['general', '📜', () => L('General rules')], ['normal', '🏠', () => L('Normal')], ['halloween', '🎃', () => L('Halloween')], ['summer', '☀️', () => L('Summer')], ['winter', '❄️', () => L('Winter')], ['autumn', '🍂', () => L('Autumn')], ['lv2', '🌳', () => L('The Garden of Echoes')], ['lv3', '🏫', () => L('The Old School')]];
+  let tab = 'general';
+  window.__rulesPlain = false; // true while a new player reads the rules for the first time
   const _sr = showRules; showRules = function () {
     _sr.apply(this, arguments);
-    try { const [ic, t, list] = WR[key()];
-      const html = `<h3 style="margin:4px 0 6px;color:#ffd27a">${ic} ${L(t)}</h3>` + list.map(([i, tt, d]) => `<div class="rule" style="background:rgba(120,80,20,.35);border:1px solid rgba(255,210,122,.35)"><span class="ic">${i}</span><div><b>${L(tt)}</b>${L(d)}</div></div>`).join('') + `<h3 style="margin:14px 0 6px;color:#d9c6ff">📜 ${L('General rules')}</h3>`;
-      $('rulesBody').insertAdjacentHTML('afterbegin', html); $('rulesBody').scrollTop = 0; } catch (e) {}
+    try { if (window.__rulesPlain) return;
+      const body = $('rulesBody'), general = body.innerHTML;
+      const bar = `<div class="rtabs">${TABS.map(([k, ic, nm]) => `<button data-tab="${k}" class="${k === tab ? 'on' : ''}">${ic} ${nm()}</button>`).join('')}</div>`;
+      let inner = general;
+      if (tab !== 'general') { const [ic, t, list] = WR[tab]; inner = `<h3 style="margin:4px 0 6px;color:#ffd27a">${ic} ${L(t)}</h3>` + list.map(([i, tt, d]) => `<div class="rule" style="background:rgba(120,80,20,.35);border:1px solid rgba(255,210,122,.35)"><span class="ic">${i}</span><div><b>${L(tt)}</b>${L(d)}</div></div>`).join(''); }
+      body.innerHTML = bar + inner; body.scrollTop = 0;
+      body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; try { stopSpeak(); } catch (e) {} showRules(); }); } catch (e) {}
   };
+  if (!document.getElementById('rtabsCss')) { const st = document.createElement('style'); st.id = 'rtabsCss'; st.textContent = '.rtabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:2px 0 12px}.rtabs button{font:inherit;font-size:13px;padding:7px 11px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:inherit;cursor:pointer}.rtabs button.on{background:#7c4dff;border-color:#b08cff;color:#fff}'; document.head.appendChild(st); }
+;
 }
 // ================= first time with a new account: read the rules first (the menu waits) =================
 {
   function forceRules() {
-    showRules(); $('langSel').hidden = false; // the language can still be chosen
+    window.__rulesPlain = true; showRules(); $('langSel').hidden = false; // the language can still be chosen
     const ok = $('rulesOk'), panel = ok.closest('.panel'), orig = ok.onclick; let locked = true;
     const lock = () => { locked = true; ok.style.opacity = .45; ok.textContent = '⬇️ ⬇️ ⬇️'; };
     const check = () => { if (panel.scrollTop + panel.clientHeight >= panel.scrollHeight - 30) { locked = false; ok.style.opacity = 1; ok.textContent = '✓ ' + L('GOT IT!'); } };
@@ -9070,7 +9080,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     const relang = () => setTimeout(() => { if ($('rulesS').hidden) return; showRules(); $('langSel').hidden = false; lock(); check(); }, 50);
     $('langSel').addEventListener('change', relang);
     ok.onclick = e => { if (locked) { panel.scrollBy({ top: panel.clientHeight * .8, behavior: 'smooth' }); return; }
-      META.seenRules = true; saveMeta(); panel.removeEventListener('scroll', check); $('langSel').removeEventListener('change', relang); ok.onclick = orig; ok.style.opacity = 1; orig.call(ok, e); };
+      META.seenRules = true; saveMeta(); panel.removeEventListener('scroll', check); $('langSel').removeEventListener('change', relang); ok.onclick = orig; ok.style.opacity = 1; window.__rulesPlain = false; orig.call(ok, e); };
   }
   setTimeout(() => { try { if (window.__ACC && !META.seenRules) forceRules(); } catch (e) {} }, 700);
 }
