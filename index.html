@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>try { if (!localStorage.getItem('twh_once_out_1')) { localStorage.removeItem('acc_current'); localStorage.setItem('twh_once_out_1', '1'); } } catch (e) {}</script>
 <script data-app="twh" data-prefix="^twh_" data-show="#menu" data-title="The Whispering House" data-icon="👻" data-theme="dark">
 /* ===== one account for all of Sasha's sites: name + avatar + 4-digit code, kept on this device ===== */
 (function () {
@@ -103,8 +104,9 @@
     w.querySelector('.out').onclick = function () { D('acc_current'); location.reload(); };
     w.querySelector('.me').onclick = function () { var box = document.createElement('div'); box.id = 'accL'; box.className = 'th-' + THEME; box.innerHTML = sky() + '<div class="accC"><div class="accBig">' + cur.av + '</div><div class="accT">' + esc(cur.name) + '</div><button class="accGo" id="accEd">✏️ ' + esc(t('edit')) + '</button><button class="accB g" id="accOut" style="margin-top:12px;justify-content:center">🚪 ' + esc(t('out')) + '</button><button class="accK" id="accX">' + esc(t('close')) + '</button></div>'; document.body.appendChild(box);
       document.getElementById('accX').onclick = function () { box.remove(); }; document.getElementById('accOut').onclick = function () { D('acc_current'); location.reload(); }; document.getElementById('accEd').onclick = function () { box.remove(); screen('edit', cur); }; };
-    if (SHOW) setInterval(function () { var el = document.querySelector(SHOW); w.style.display = el && el.offsetParent !== null && !el.hidden && !el.classList.contains('hidden') ? '' : 'none'; }, 500); }
+    if (SHOW) setInterval(function () { var el = document.querySelector(SHOW); w.style.display = el && !el.hidden && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none' ? '' : 'none'; }, 500); }
   window.__accEdit = function () { if (cur) screen('edit', cur); };
+  window.__accWord = t('out');
   window.__accLogout = function () { D('acc_current'); location.reload(); };
   function start() { if (!cur) screen(); else if (S.dataset.badge !== 'none') badge(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
@@ -9083,6 +9085,13 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       META.seenRules = true; saveMeta(); panel.removeEventListener('scroll', check); $('langSel').removeEventListener('change', relang); ok.onclick = orig; ok.style.opacity = 1; window.__rulesPlain = false; orig.call(ok, e); };
   }
   setTimeout(() => { try { if (window.__ACC && !META.seenRules) forceRules(); } catch (e) {} }, 700);
+}
+// ================= sign out of the account: a button in the menu and in the pause menu =================
+{
+  if (window.__ACC) { const a = window.__ACC, word = window.__accWord || 'Sign out';
+    const make = id => { const b = document.createElement('button'); b.className = 'mb'; b.id = id; b.style.background = '#3a2257'; b.textContent = a.av + ' ' + a.name + ' · 🚪 ' + word; b.onclick = () => { try { saveMeta(); if (typeof save === 'function' && G && mode === 'game') save(); } catch (e) {} window.__accLogout(); }; return b; };
+    const menuBtns = $('bSet') && $('bSet').parentNode; if (menuBtns) menuBtns.appendChild(make('bLogout'));
+    const pauseBtns = document.querySelector('#pause .mbtns'); if (pauseBtns) pauseBtns.appendChild(make('pLogout')); }
 }
 
 }

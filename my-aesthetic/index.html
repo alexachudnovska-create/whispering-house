@@ -103,14 +103,16 @@
     w.querySelector('.out').onclick = function () { D('acc_current'); location.reload(); };
     w.querySelector('.me').onclick = function () { var box = document.createElement('div'); box.id = 'accL'; box.className = 'th-' + THEME; box.innerHTML = sky() + '<div class="accC"><div class="accBig">' + cur.av + '</div><div class="accT">' + esc(cur.name) + '</div><button class="accGo" id="accEd">✏️ ' + esc(t('edit')) + '</button><button class="accB g" id="accOut" style="margin-top:12px;justify-content:center">🚪 ' + esc(t('out')) + '</button><button class="accK" id="accX">' + esc(t('close')) + '</button></div>'; document.body.appendChild(box);
       document.getElementById('accX').onclick = function () { box.remove(); }; document.getElementById('accOut').onclick = function () { D('acc_current'); location.reload(); }; document.getElementById('accEd').onclick = function () { box.remove(); screen('edit', cur); }; };
-    if (SHOW) setInterval(function () { var el = document.querySelector(SHOW); w.style.display = el && el.offsetParent !== null && !el.hidden && !el.classList.contains('hidden') ? '' : 'none'; }, 500); }
+    if (SHOW) setInterval(function () { var el = document.querySelector(SHOW); w.style.display = el && !el.hidden && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none' ? '' : 'none'; }, 500); }
   window.__accEdit = function () { if (cur) screen('edit', cur); };
+  window.__accWord = t('out');
   window.__accLogout = function () { D('acc_current'); location.reload(); };
   function start() { if (!cur) screen(); else if (S.dataset.badge !== 'none') badge(); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 
 </script>
+
 
 
 
