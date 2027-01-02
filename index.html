@@ -8378,7 +8378,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   function makeChaser() { if (chaser) return chaser; chaser = barry.clone(true); chaser.traverse(o => { if (o.isPointLight) o.intensity = 0; }); if (chaser.userData.zzz) chaser.userData.zzz = null; chaser.visible = false; scene.add(chaser);
     chaser.traverse(o => { if (o.isSprite) o.visible = false; }); chaser.userData.limbs = { l0: chaser.getObjectByName('bLeg0'), l1: chaser.getObjectByName('bLeg1'), a0: chaser.getObjectByName('bArm0'), a1: chaser.getObjectByName('bArm1'), body: chaser.getObjectByName('bBody'), head: chaser.getObjectByName('bHead') }; return chaser; }
   const REST = () => 300 * ((window.DIFF && DIFF.calm) ? DIFF.calm / 120 : 1);
-  const WH_BED = { summer: [-3, -4.85], winter: [1.5, -5.85], autumn: [-9.2, -8.9] };
+  const WH_BED = { summer: [-3, -4.55], winter: [1.5, -5.5], autumn: [-9.15, -8.7] };
   const bedOf = () => G && G.level === 'wh' && G.lv && WH_BED[G.lv.th];
   let zzz = null;
   function zzzSprite() { if (zzz) return zzz; const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d'); x.font = 'bold 56px sans-serif'; x.fillStyle = '#cfe8ff'; x.strokeStyle = '#1a2a4a'; x.lineWidth = 6; x.strokeText('z Z', 14, 80); x.fillText('z Z', 14, 80);
@@ -8391,7 +8391,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       quilt.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } }); scene.add(quilt); }
     quilt.position.set(LV.O.x + b[0], .9, LV.O.z + b[1] + .2); quilt.visible = true; return quilt; }
   function lieDown() { const b = bedOf(); if (!b) return; if (quilt) quilt.visible = false; C.sleep = true; C.x = b[0]; C.z = b[1]; chaser.visible = true; const bd = (typeof BEDS !== 'undefined' && BEDS.find(e => Math.hypot(e.g.position.x - (LV.O.x + b[0]), e.g.position.z - (LV.O.z + b[1])) < .3)) || { w: 1.4, l: 2 };
-    const sc = Math.min((bd.l - .3) / 2.05, bd.w / 1.45, .72); // the whole Barry fits on the bed
+    const sc = Math.min((bd.l - .45) / 2.05, bd.w / 1.45, .85); // the whole Barry fits on the bed
     // he sleeps on his side, face and beard turned to the room, so you can see all of him
     const rm = WHH[G.lv.th].defv.rooms.find(r => b[0] > r.x1 && b[0] < r.x2 && b[1] > r.z1 && b[1] < r.z2), side = rm && rm.node[0] < b[0] ? 1 : -1;
     chaser.rotation.order = 'ZXY'; chaser.rotation.set(-Math.PI / 2, 0, side * Math.PI / 2); chaser.scale.setScalar(sc); chaser.position.set(LV.O.x + b[0], .62 + .68 * sc, LV.O.z + b[1] + bd.l / 2 - .15); { const hd = chaser.getObjectByName('bHead'); if (hd) hd.rotation.x = 0; const cp = chaser.getObjectByName('bCap'); if (cp) { cp.rotation.z = side * 1.45; cp.scale.setScalar(.85); } }
@@ -8743,7 +8743,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       // bathroom
       F.tub(-11.4, -4, 0); F.toilet(-7.5, -5.5, 0); F.sink(-9.6, -5.7, 0); hideSpot('Hide in the bathtub', [[X(-11.4), .4, Z(-4)], [.9, .7, 1.8]], [X(-11.4), .45, Z(-4)], Math.PI / 2, [X(-10.3), 0, Z(-4)]);
       // parents' bedroom
-      bed(X(-3), Z(-4.85), 0, 0, 1.6, 2.1, '#a8d8f0'); F.underBed(-3, -4.85, -3, -2.6); F.lamp(-4.3, -5.6); F.lamp(-1.7, -5.6); F.wardrobe(.45, -1.4, -Math.PI / 2, '#d8c8a8'); F.plant(-6.5, -5.5);
+      bed(X(-3), Z(-4.55), 0, 0, 2.2, 2.8, '#a8d8f0'); F.underBed(-3, -4.55, -3, -2.6); F.lamp(-4.65, -5.6); F.lamp(-1.35, -5.6); F.wardrobe(.45, -1.4, -Math.PI / 2, '#d8c8a8'); F.plant(-6.5, -5.5);
       // playroom: toy tent, bean bags, toy shelf
       const tent = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2, 4, 1, true), new THREE.MeshStandardMaterial({ color: lin('#ff8a5a'), side: THREE.DoubleSide, roughness: .9 })); tent.position.set(X(10), 1, Z(-4.4)); tent.rotation.y = Math.PI / 4; scene.add(tent);
       hideSpot('Hide in the play tent', [[X(10), .8, Z(-4.4)], [1.6, 1.6, 1.6]], [X(10), .5, Z(-4.4)], 0, [X(10), 0, Z(-2.6)]);
@@ -8786,7 +8786,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       // kitchen: wood stove, counters, table
       F.counter(-7.6, -3.5, .65, 4.5, '#8a6a4a'); F.stove(-5, -6.6); F.diningSet(-3.6, -5.2, 1.2, .8, 2, '#8a5a3a'); for (let k = 0; k < 4; k++) cyl(.06, .06, .18, paint(['#c8a060', '#a8604a', '#e8e0c0', '#6a8a4a'][k], .4), X(-7.6), 1.0, Z(-5.4 + k * .25), 10);
       // bedroom
-      bed(X(1.5), Z(-5.85), 0, 0, 1.5, 2.1, '#a83a3a'); F.underBed(1.5, -5.85, 1.5, -3.6); F.wardrobe(3.55, -.9, -Math.PI / 2, '#6a4a2a'); F.lamp(.3, -6.6); F.rugAt(1.5, -3.6, 2, 1.2, 0, '#e8d8b0');
+      bed(X(1.5), Z(-5.5), 0, 0, 2.1, 2.8, '#a83a3a'); F.underBed(1.5, -5.5, 1.5, -3.5); F.wardrobe(3.55, -.9, -Math.PI / 2, '#6a4a2a'); F.lamp(-.1, -6.6); F.rugAt(1.5, -3.2, 2, 1.0, 0, '#e8d8b0');
       // bathroom
       F.tub(7.5, -5.2, 0); F.toilet(4.5, -6.5, 0); F.sink(6, -6.75, 0); hideSpot('Hide in the bathtub', [[X(7.5), .4, Z(-5.2)], [.9, .7, 1.8]], [X(7.5), .45, Z(-5.2)], -Math.PI / 2, [X(6.4), 0, Z(-5.2)]);
     },
@@ -8825,7 +8825,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       // living room: sofa, armchair, lamp, fireplace
       sofa(X(-9.45), Z(-4), Math.PI / 2, '#a8602a', 2.0); chair(X(-3.2), Z(-3), 0, -Math.PI / 2); F.lamp(-9.5, -2.5); F.rugAt(-7, -4, 2.4, 2.4, 0, '#c8802a'); F.shelf(-6, -5.75, 0, 1.6);
       // Lily's room
-      bed(X(-9.2), Z(-8.9), 0, 0, 1, 2, '#e8a060'); F.underBed(-9.2, -8.9, -7.6, -7.6); F.wardrobe(-6.4, -9.2, -Math.PI / 2, '#a8804a');
+      bed(X(-9.15), Z(-8.7), 0, 0, 1.5, 2.5, '#e8a060'); F.underBed(-9.15, -8.7, -7.6, -7.2); F.wardrobe(-6.4, -9.2, -Math.PI / 2, '#a8804a');
       // storeroom: crates, barrels, hay
       F.crate(-5.4, -9.5); F.crate(-5.4, -8.7, .6); F.crate(-2.5, -9.5, .8); const bar = cyl(.4, .4, 1.1, twood('#7a5030', 1, 2), X(-2.6), .55, Z(-8.3), 14); colL(-3, -2.2, -8.7, -7.9, 1.1);
       hideSpot('Hide in the big barrel', [[X(-2.6), .6, Z(-8.3)], [.9, 1.2, .9]], [X(-2.6), .7, Z(-8.3)], 0, [X(-3.6), 0, Z(-7.6)]);
