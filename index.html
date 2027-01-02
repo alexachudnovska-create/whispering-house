@@ -8438,7 +8438,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     if (C.cool > 0) C.cool -= dt;
     // caught!
     if (!P.hidden && d < 1.1 && C.catchT <= 0) { C.catchT = 4; SFX.tone(60, 'sawtooth', 1, .7, null, 30); $('fear').style.opacity = 1; setTimeout(() => $('fear').style.opacity = 0, 600);
-      if (window.loseLife) loseLife(1, '🧔 ' + L('Barry caught you! You lose a life.')); if (G && G.lives > 0) { P.x = LV.O.x + LV.start[0]; P.z = LV.O.z + LV.start[1]; P.y = 0; P.yaw = LV.start[2]; chaserReset(true); C.state = 'wait'; C.t = 8; } }
+      if (window.loseLife) loseLife(1, '🧔 ' + L('Barry caught you! You lose a life.')); if (G && G.level === 'wh' && G.lv.code) barrySteals(); if (G && G.lives > 0) { P.x = LV.O.x + LV.start[0]; P.z = LV.O.z + LV.start[1]; P.y = 0; P.yaw = LV.start[2]; chaserReset(true); C.state = 'wait'; C.t = 8; } }
   }
 
   // ---------- helpers for pick-ups ----------
@@ -8856,7 +8856,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     it(W.goal, () => { const n = IDS3.filter(id => G.lv.placed[id]).length; return L('Put the things here') + ' (' + n + '/3)'; }, () => placeWH(), () => G && G.level === 'wh');
     W.ride = new THREE.Group(); W.rideModel(W.ride); W.ride.position.set(X(def.ride.pos[0]), 0, Z(def.ride.pos[2])); W.ride.rotation.y = .4; scene.add(W.ride); colL(def.ride.pos[0] - 1, def.ride.pos[0] + 1, def.ride.pos[2] - 1.2, def.ride.pos[2] + 1.2, 1.5);
     it(W.ride, () => L('Ride away: {0}', L(def.ride.name)), () => { const s = G.lv; if (!IDS3.every(id => s.placed[id])) { sub('🔒 ' + L('Not yet! First bring the 3 things to {0}.', L(def.goal.name)), 4000); return; } if (!s.key) { sub('🔑 ' + L('You need the {0}! It is somewhere in the house.', L(def.ride.key)), 4000); return; } levelWin(1); }, () => G && G.level === 'wh');
-    W.items = {}; for (const id of IDS3) { const g = pickup(W.O, () => {}, () => L('Take') + ': ' + L(ITEM[id].n), () => { G.lv.got[id] = true; g.visible = false; SFX.pickup(); sub(ITEM[id].i + ' ' + L('You found it: {0}!', L(ITEM[id].n)) + ' (' + IDS3.filter(i2 => G.lv.got[i2] || G.lv.placed[i2]).length + '/3)', 3000); save(); }, () => G && G.level === 'wh' && !G.lv.got[id]); W.items[id] = g; g.userData.skins = {}; }
+    W.items = {}; for (const id of IDS3) { const g = pickup(W.O, () => {}, () => L('Take') + ': ' + L(ITEM[id].n), () => { G.lv.got[id] = true; g.visible = false; SFX.pickup(); sub(ITEM[id].i + ' ' + L('You found it: {0}!', L(ITEM[id].n)) + ' (' + IDS3.filter(i2 => G.lv.got[i2] || G.lv.placed[i2]).length + '/3)', 3000); save(); }, () => G && G.level === 'wh' && !G.lv.got[id] && g.visible && !g.userData.high); W.items[id] = g; g.userData.skins = {}; }
     W.key = pickup(W.O, keyModel, () => L('Take') + ': ' + L(def.ride.key), () => { G.lv.key = true; W.key.visible = false; SFX.pickup(); sub('🔑 ' + L('You found the {0}! Now run to the {1} outside!', L(def.ride.key), L(def.ride.name)), 4000); save(); }, () => G && G.level === 'wh' && !G.lv.key && IDS3.every(id => G.lv.placed[id]));
     W.placedM = {}; for (const id of IDS3) { const g = new THREE.Group(); g.visible = false; scene.add(g); W.placedM[id] = g; }
     // the chaser's paths: room middles, doors and the yard
@@ -8865,17 +8865,82 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     W.lv = { O: W.O, start: W.start, nodes, edges, chaserStart: 'r0', col: COL.slice(c0) };
     W.built = true; return W; }
   const IDS3 = ['photo', 'musicbox', 'doll'];
-  function placeWH() { const W = WHH[G.lv.th], s = G.lv, def = W.defv; let n = 0; for (const id of IDS3) if (s.got[id] && !s.placed[id]) { s.placed[id] = true; n++; } if (n && IDS3.every(id => s.placed[id]) && s.searched) delete s.searched[s.keySpot];
+  function placeWH() { const W = WHH[G.lv.th], s = G.lv, def = W.defv; let n = 0; for (const id of IDS3) if (s.got[id] && !s.placed[id]) { s.placed[id] = true; n++; } if (n && IDS3.every(id => s.placed[id]) && s.searched) delete s.searched[s.keySpot]; for (const id of IDS3) if (s.placed[id] && s.moved) delete s.moved[id];
     dressWH(); if (n) SFX.win(); const done = IDS3.filter(id => s.placed[id]).length;
     if (done === 3) sub('✨ ' + L('All 3 things are here! Now find the {0} and escape on the {1}!', L(def.ride.key), L(def.ride.name)), 5000); else sub(n ? L('{0} of 3 done!', done) : L('Bring all 3 things here.'), 3000); save(); }
   // the 3 things look like the story says
   function dressWH() { const W = WHH[G.lv.th], s = G.lv, st = window.__story(), def = W.defv;
     IDS3.forEach((id, k) => { const key = st.items[id][2] === 'orig' ? 'diary' : st.items[id][2]; ITEM[id].n = st.items[id][0]; ITEM[id].i = st.items[id][1];
       for (const g of [W.items[id], W.placedM[id]]) { if (!g.userData.skins) g.userData.skins = {}; for (const k2 in g.userData.skins) g.userData.skins[k2].visible = false; if (!g.userData.skins[key]) { const m = new THREE.Group(); (window.__LIB[key] || window.__LIB.diary)(m); m.traverse(c => { if (c.isMesh) c.castShadow = true; }); g.add(m); g.userData.skins[key] = m; } g.userData.skins[key].visible = true; }
-      const [x, z, y] = W.spots[s.spots[k]]; W.items[id].position.set(X2(W, x), y, Z2(W, z)); if (!s.searched) s.searched = {}; W.items[id].visible = !s.got[id] && !!s.searched[s.spots[k]]; if (W.items[id].userData.ring) W.items[id].userData.ring.visible = false;
+      if (!s.searched) s.searched = {}; if (!s.moved) s.moved = {}; const is = itemSpot(W, id, k); W.items[id].position.set(X2(W, is.p[0]), is.p[1], Z2(W, is.p[2])); W.items[id].visible = !s.got[id] && !s.placed[id] && is.vis; W.items[id].userData.high = !!is.high; if (W.items[id].userData.ring) W.items[id].userData.ring.visible = false;
       const gp = def.goal.pos; W.placedM[id].position.set(X2(W, gp[0] + (k - 1) * .22), gp[1] + (G.lv.th === 'winter' ? .05 : .2), Z2(W, gp[2] + (G.lv.th === 'winter' ? .9 : 0))); W.placedM[id].visible = !!s.placed[id]; });
-    const [kx, kz, ky] = W.spots[s.keySpot]; W.key.position.set(X2(W, kx), ky, Z2(W, kz)); W.key.visible = !s.key && IDS3.every(id => s.placed[id]) && !!s.searched[s.keySpot]; if (W.key.userData.ring) W.key.userData.ring.visible = false; coversWH(W); }
+    const [kx, kz, ky] = W.spots[s.keySpot]; W.key.position.set(X2(W, kx), ky, Z2(W, kz)); W.key.visible = !s.key && IDS3.every(id => s.placed[id]) && !!s.searched[s.keySpot]; if (W.key.userData.ring) W.key.userData.ring.visible = false; coversWH(W); if (s.code) puzDress(W); }
   const X2 = (W, x) => W.O.x + x, Z2 = (W, z) => W.O.z + z;
+  // ================= PUZZLES: a chest with a code, a colour panel, a high shelf + clues hidden in the house =================
+  const PCOL = [['Red', '#e0303a', '🔴'], ['Yellow', '#f0c020', '🟡'], ['Green', '#30a050', '🟢'], ['Blue', '#3060d0', '🔵']];
+  function puzInit(W) { const s = G.lv; if (s.code) return; s.code = [0, 0, 0].map(() => Math.floor(Math.random() * 10)); s.colors = shuffle([0, 1, 2, 3]).slice(0, 3); s.moved = {}; s.searched = s.searched || {};
+    const busy = s.spots.concat([s.keySpot]), free = shuffle(W.spots.map((_, i) => i).filter(i => !busy.includes(i))); s.clue = { code: free[0], colors: free[1], stool: free[2] };
+    const doors = W.defv.doors, cand = []; doors.forEach(d => { if (d.front) return; for (const k of [-.9, .9]) cand.push(d.axis === 'x' ? [d.c, d.fixed + k] : [d.fixed + k, d.c]); }); s.creak = shuffle(cand).slice(0, 6); }
+  function faceNode(W, sp) { const r = W.defv.rooms.find(r => r.spots.includes(sp) || (r.decoys || []).includes(sp)); return r ? Math.atan2(r.node[0] - sp[0], r.node[1] - sp[1]) : 0; }
+  function alertBarry(range, why) { const W = WHH[G.lv.th], x = P.x - W.O.x, z = P.z - W.O.z;
+    if (C.state === 'wait' && C.sleep) { C.t = Math.max(3, C.t - 12); sub('😴 ' + L('Barry is turning in his sleep... Be quiet!'), 2500); return; }
+    if ((C.state === 'patrol' || C.state === 'home') && Math.hypot(C.x - x, C.z - z) < range) { C.state = 'patrol'; C.path = graphPath(nearNode(C.x, C.z), nearNode(x, z)); setTimeout(() => sub('👂 ' + L('Barry heard a noise! He is coming to look...'), 2500), why ? 1800 : 0); } }
+  function puzModels(W) { if (W.puz) return W.puz; const P2 = {}; const wood = paint('#7a4a22', .8), dark = paint('#3a2410', .8), gold = new THREE.MeshStandardMaterial({ color: lin('#e0b040'), metalness: .8, roughness: .3 });
+    // chest
+    const ch = new THREE.Group(); scene.add(ch); box(.9, .45, .55, wood, 0, .225, 0, ch); for (const x of [-.36, .36]) box(.06, .47, .57, dark, x, .235, 0, ch);
+    const lid = new THREE.Group(); lid.position.set(0, .45, -.275); ch.add(lid); box(.92, .14, .57, wood, 0, .07, .285, lid); for (const x of [-.36, .36]) box(.06, .15, .59, dark, x, .07, .285, lid);
+    box(.16, .16, .05, gold, 0, .4, .29, ch); box(.05, .07, .06, dark, 0, .38, .3, ch); ch.userData.lid = lid; P2.chest = ch;
+    it(ch, () => '🔐 ' + L('Open the chest (needs a code)'), () => openPad('chest'), () => G && G.level === 'wh' && !G.lv.chestOpen && G.lv.moved[IDS3[0]] == null && !G.lv.got[IDS3[0]] && !G.lv.placed[IDS3[0]]);
+    // colour panel: a small cabinet with 4 buttons and a drawer
+    const pn = new THREE.Group(); scene.add(pn); box(.7, .9, .45, paint('#5a5a6a', .5), 0, .45, 0, pn); box(.72, .04, .47, paint('#2a2a34', .5), 0, .92, 0, pn);
+    PCOL.forEach(([n, c], k) => { const b = cyl(.07, .07, .05, new THREE.MeshStandardMaterial({ color: lin(c), emissive: lin(c), emissiveIntensity: .35 }), -.24 + k * .16, .95, .08, 16, pn); });
+    const dr = box(.6, .22, .05, paint('#7a7a8a', .5), 0, .6, .23, pn); box(.18, .04, .04, gold, 0, .6, .26, pn); pn.userData.drawer = dr; P2.panel = pn;
+    it(pn, () => '🧩 ' + L('Press the colour buttons'), () => openPad('panel'), () => G && G.level === 'wh' && !G.lv.panelOpen && G.lv.moved[IDS3[1]] == null && !G.lv.got[IDS3[1]] && !G.lv.placed[IDS3[1]]);
+    // tall bookcase (the thing lies on top, too high to reach)
+    const bc = new THREE.Group(); scene.add(bc); for (const x of [-.46, .46]) box(.05, 2, .38, wood, x, 1, 0, bc); box(.97, .04, .38, wood, 0, 2, 0, bc); box(.97, 2, .03, dark, 0, 1, -.18, bc);
+    for (const y of [.05, .5, .95, 1.45]) box(.9, .04, .36, wood, 0, y, 0, bc);
+    for (const y of [.07, .52, .97]) { let x = -.4; while (x < .38) { const w = .05 + Math.random() * .06, h = .3 + Math.random() * .12; box(w, h, .26, paint(pick(['#8a2a2a', '#2a4a8a', '#2a6a3a', '#a8802a', '#5a3a6a']), .8), x + w / 2, y + .02 + h / 2, .02, bc); x += w + .01; } }
+    const stool = new THREE.Group(); stool.visible = false; bc.add(stool); stool.position.set(0, 0, .55); const sm = paint('#c8a070', .7); for (const [x, z] of [[-.2, -.15], [.2, -.15], [-.2, .15], [.2, .15]]) cyl(.025, .025, .6, sm, x, .3, z, 6, stool); box(.5, .05, .4, sm, 0, .6, 0, stool); box(.46, .04, .2, sm, 0, .3, .12, stool); bc.userData.stool = stool; P2.shelf = bc;
+    it(bc, () => G.lv.haveStool ? '🪜 ' + L('Put the stool and climb up') : '📚 ' + L('It is too high...'), () => shelfUse(), () => G && G.level === 'wh' && !G.lv.stoolPlaced && G.lv.moved[IDS3[2]] == null && !G.lv.got[IDS3[2]] && !G.lv.placed[IDS3[2]]);
+    // creaky floor boards
+    P2.boards = []; for (let k = 0; k < 6; k++) { const b = new THREE.Group(); scene.add(b); box(.9, .014, .28, paint('#5a3a1e', .9), 0, .007, 0, b); box(.9, .016, .02, paint('#2a1a0a'), 0, .008, .07, b); box(.02, .016, .28, paint('#2a1a0a'), -.2, .008, 0, b); P2.boards.push(b); }
+    W.puz = P2; return P2; }
+  function placeC(W, g, sp) { g.position.set(X2(W, sp[0]), sp[2], Z2(W, sp[1])); g.rotation.y = faceNode(W, sp); }
+  function puzDress(W) { const s = G.lv, M = puzModels(W);
+    placeC(W, M.chest, W.spots[s.spots[0]]); M.chest.userData.lid.rotation.x = s.chestOpen ? -1.25 : 0;
+    placeC(W, M.panel, W.spots[s.spots[1]]); M.panel.userData.drawer.position.z = s.panelOpen ? .45 : .23;
+    placeC(W, M.shelf, W.spots[s.spots[2]]); M.shelf.userData.stool.visible = !!s.stoolPlaced;
+    M.boards.forEach((b, k) => { const p = s.creak[k]; b.visible = !!p; if (p) { b.position.set(X2(W, p[0]), 0, Z2(W, p[1])); b.rotation.y = k * .7; } }); }
+  // where each thing is right now
+  function itemSpot(W, id, k) { const s = G.lv; if (s.moved[id] != null) { const [x, z, y] = W.spots[s.moved[id]]; return { p: [x, y, z], vis: !!s.searched[s.moved[id]] }; }
+    const sp = W.spots[s.spots[k]], a = faceNode(W, sp);
+    if (k === 0) return { p: [sp[0], sp[2] + .6, sp[1]], vis: !!s.chestOpen };
+    if (k === 1) return { p: [sp[0] + Math.sin(a) * .1, sp[2] + .95, sp[1] + Math.cos(a) * .1], vis: !!s.panelOpen };
+    return { p: [sp[0] + Math.sin(a) * .05, sp[2] + 2.03, sp[1] + Math.cos(a) * .05], vis: true, high: true }; }
+  // ---------- the code pad / colour pad (an in-page sheet, works on iPad) ----------
+  let pad = null;
+  function openPad(kind) { const s = G.lv; if (pad) pad.remove(); pad = document.createElement('div'); pad.style.cssText = 'position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)';
+    const card = document.createElement('div'); card.style.cssText = 'background:#1d1530;border:2px solid #8a6ad0;border-radius:22px;padding:18px 20px;color:#fff;font:700 17px system-ui;text-align:center;min-width:280px;box-shadow:0 10px 40px #000'; pad.appendChild(card);
+    const close = () => { pad.remove(); pad = null; }; const btn = (t, bg, f, extra) => { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'border:0;border-radius:14px;padding:12px 16px;margin:5px;font:800 20px system-ui;color:#fff;background:' + bg + ';' + (extra || ''); b.onclick = e => { e.stopPropagation(); f(); }; return b; };
+    const head = document.createElement('div'); head.style.marginBottom = '10px'; card.appendChild(head);
+    if (kind === 'chest') { head.textContent = '🔐 ' + L('Enter the 3-digit code'); const v = [0, 0, 0], row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:center;gap:10px;margin:8px 0'; card.appendChild(row);
+      v.forEach((_, k) => { const col = document.createElement('div'); col.style.cssText = 'display:flex;flex-direction:column;align-items:center'; const num = document.createElement('div'); num.style.cssText = 'font:900 38px monospace;background:#000;border-radius:10px;padding:4px 14px;margin:4px 0'; num.textContent = '0';
+        col.append(btn('▲', '#4a3a7a', () => { v[k] = (v[k] + 1) % 10; num.textContent = v[k]; SFX.tone(900, 'square', .04, .04); }), num, btn('▼', '#4a3a7a', () => { v[k] = (v[k] + 9) % 10; num.textContent = v[k]; SFX.tone(700, 'square', .04, .04); })); row.appendChild(col); });
+      card.append(btn('🔓 ' + L('Open'), '#2a8a4a', () => { if (v.join('') === s.code.join('')) { s.chestOpen = true; SFX.unlock(); dressWH(); save(); close(); sub('🎉 ' + L('The chest is open! Take what is inside.'), 3000); } else { SFX.locked(); head.textContent = '❌ ' + L('Wrong code! Barry may hear it...'); alertBarry(14, true); } }), btn('✕', '#6a2a3a', close)); }
+    else { head.textContent = '🧩 ' + L('Press 3 colours in the right order'); const got = [], dots = document.createElement('div'); dots.style.cssText = 'font-size:30px;min-height:40px'; card.appendChild(dots); const row = document.createElement('div'); card.appendChild(row);
+      PCOL.forEach(([n, c, e], k) => row.appendChild(btn(e, c, () => { got.push(k); dots.textContent = got.map(i => PCOL[i][2]).join(' '); SFX.tone(400 + k * 150, 'sine', .2, .12);
+        if (got.length === 3) { if (got.join() === s.colors.join()) { s.panelOpen = true; SFX.unlock(); dressWH(); save(); setTimeout(close, 400); sub('🎉 ' + L('Click! A drawer opened. Take what is inside.'), 3000); } else { SFX.locked(); head.textContent = '❌ ' + L('Wrong order! Barry may hear it...'); got.length = 0; setTimeout(() => dots.textContent = '', 500); alertBarry(14, true); } } }, 'width:58px;height:58px;font-size:26px')));
+      card.appendChild(document.createElement('br')); card.appendChild(btn('✕', '#6a2a3a', close)); }
+    pad.onclick = e => { if (e.target === pad) close(); }; document.body.appendChild(pad); }
+  function shelfUse() { const s = G.lv, id = IDS3[2]; if (!s.haveStool) { SFX.locked(); sub('📚 ' + L('It is too high! Find a stool somewhere in the house.'), 3000); return; }
+    s.stoolPlaced = true; s.got[id] = true; SFX.pickup(); dressWH(); sub(ITEM[id].i + ' ' + L('You climbed up and got it: {0}!', L(ITEM[id].n)), 3200); save(); }
+  // creaky boards wake Barry
+  let creakCool = 0, creakTold = false; setInterval(() => { try { if (!G || G.level !== 'wh' || mode !== 'game' || !G.lv.creak) return; creakCool -= .15; if (creakCool > 0) return; const W = WHH[G.lv.th], x = P.x - W.O.x, z = P.z - W.O.z;
+      for (const p of G.lv.creak) if (Math.abs(p[0] - x) < .5 && Math.abs(p[1] - z) < .35) { creakCool = 2.5; SFX.creak(); if (!creakTold) { creakTold = true; sub('🪵 ' + L('CREAK! A squeaky floor board! Barry can hear it.'), 3000); } alertBarry(16, false); break; } } catch (e) {} }, 150);
+  // Barry takes a thing back and hides it again
+  function barrySteals() { const s = G.lv, W = WHH[s.th], id = IDS3.find(id => s.got[id] && !s.placed[id]); if (!id) return; s.got[id] = false; if (IDS3.indexOf(id) === 2) s.stoolPlaced = false;
+    const busy = Object.values(s.clue).concat([s.keySpot], Object.values(s.moved)), k = pick(W.spots.map((_, i) => i).filter(i => !busy.includes(i) && W.spots[i][2] < .3)); s.moved[id] = k; delete s.searched[k]; dressWH(); save();
+    setTimeout(() => sub('😈 ' + L('Barry took back {0} and hid it somewhere again!', L(ITEM[id].n)), 4000), 1500); }
   // ---- hiding places: the things are hidden, you have to look under and inside things ----
   const HIDE_N = { box: 'Look in the box', laundry: 'Look under the clothes', basket: 'Open the basket', blanket: 'Look under the blanket', pot: 'Look under the pot', towel: 'Look under the towel' };
   function coverModel(kind, g) {
@@ -8889,12 +8954,15 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   function coversWH(W) { const s = G.lv; if (!s.searched) s.searched = {};
     if (!W.covers) { W.covers = W.spots.map((sp, i) => { const g = new THREE.Group(); scene.add(g); g.userData.home = [X2(W, sp[0]), sp[2], Z2(W, sp[1])];
         const kind = sp[2] > .5 ? (i % 2 ? 'pot' : 'towel') : ['box', 'laundry', 'basket', 'blanket'][(i * 7 + 3) % 4]; g.userData.kind = kind; coverModel(kind, g); g.rotation.y = i * 1.7;
-        it(g, () => '🔍 ' + L(HIDE_N[kind]), () => searchWH(i), () => G && G.level === 'wh' && !G.lv.searched[i]); return g; }); }
+        it(g, () => '🔍 ' + L(HIDE_N[kind]), () => searchWH(i), () => G && G.level === 'wh' && !G.lv.searched[i] && g.visible); return g; }); }
     W.covers.forEach((g, i) => { const [x, y, z] = g.userData.home, open = !!s.searched[i]; g.position.set(x, y, z);
-      if (open) { const sp = W.spots[i], r = W.defv.rooms.find(r => r.spots.includes(sp) || (r.decoys || []).includes(sp)), nx = r ? r.node[0] - sp[0] : 1, nz = r ? r.node[1] - sp[1] : 0, nl = Math.hypot(nx, nz) || 1; g.position.x += nx / nl * .8; g.position.z += nz / nl * .8; } g.rotation.z = open && g.userData.kind !== 'laundry' && g.userData.kind !== 'blanket' ? .35 : 0; g.scale.y = open && (g.userData.kind === 'laundry' || g.userData.kind === 'blanket') ? .5 : 1; }); }
+      if (open) { const sp = W.spots[i], r = W.defv.rooms.find(r => r.spots.includes(sp) || (r.decoys || []).includes(sp)), nx = r ? r.node[0] - sp[0] : 1, nz = r ? r.node[1] - sp[1] : 0, nl = Math.hypot(nx, nz) || 1; g.position.x += nx / nl * .8; g.position.z += nz / nl * .8; } g.rotation.z = open && g.userData.kind !== 'laundry' && g.userData.kind !== 'blanket' ? .35 : 0; g.scale.y = open && (g.userData.kind === 'laundry' || g.userData.kind === 'blanket') ? .5 : 1; const ci = s.code ? s.spots.indexOf(i) : -1; g.visible = !(ci >= 0 && ci < 3); }); }
   function searchWH(i) { const W = WHH[G.lv.th], s = G.lv; s.searched[i] = true; SFX.noise(.35, 700, 1, .4);
     if (C.state === 'patrol' && Math.hypot(C.x - (P.x - W.O.x), C.z - (P.z - W.O.z)) < 13) { C.path = graphPath(nearNode(C.x, C.z), nearNode(P.x - W.O.x, P.z - W.O.z)); setTimeout(() => sub('👂 ' + L('Barry heard a noise! He is coming to look...'), 2800), 2600); }
-    const id = IDS3.find((id, k) => s.spots[k] === i && !s.got[id] && !s.placed[id]); const keyHere = i === s.keySpot && !s.key && IDS3.every(id => s.placed[id]);
+    const id = IDS3.find(id => s.moved && s.moved[id] === i && !s.got[id] && !s.placed[id]); const keyHere = i === s.keySpot && !s.key && IDS3.every(id => s.placed[id]);
+    if (s.clue && i === s.clue.code) { s.haveCode = true; dressWH(); save(); SFX.pickup(); sub('📝 ' + L('A secret note! The chest code is: {0}', s.code.join(' ')), 6000); return; }
+    if (s.clue && i === s.clue.colors) { s.haveColors = true; dressWH(); save(); SFX.pickup(); sub('🎨 ' + L('A drawing with colours: {0}. Maybe it is the order for the buttons?', s.colors.map(c => PCOL[c][2]).join(' → ')), 6000); return; }
+    if (s.clue && i === s.clue.stool) { s.haveStool = true; dressWH(); save(); SFX.pickup(); sub('🪜 ' + L('You found a stool! Now you can reach high places.'), 4000); return; }
     dressWH(); if (id) sub('👀 ' + L('You found something! Pick it up: {0}', L(ITEM[id].n)), 3500); else if (keyHere) sub('👀 ' + L('There it is: {0}!', L(W.defv.ride.key)), 3500); else sub('🤷 ' + L(pick(['Nothing here...', 'Empty! Look somewhere else.', 'Not here. Keep looking!'])), 2500); save(); }
   const noBots = () => { const B2 = window.__bots || []; for (const b of B2) { scene.remove(b.m); b.tag.remove(); } B2.length = 0; };
   function freeAt(W, x, z, m) { const wx = X2(W, x), wz = Z2(W, z); for (const c of COL) { if (c.door || c.y1 > .5 || c.y2 < .15) continue; const dx = wx - clamp(wx, c.x1, c.x2), dz = wz - clamp(wz, c.z1, c.z2); if (dx * dx + dz * dz < m * m) return false; } return true; }
@@ -8904,13 +8972,18 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
       for (let k = 0; k < cand.length && n < 4; k++) { const [x, z] = cand[(k * 3 + ri) % cand.length]; if (real.concat(out).some(p => Math.hypot(p[0] - x, p[1] - z) < 1.1)) continue; if (doorP.some(p => Math.hypot(p[0] - x, p[1] - z) < 1.4)) continue; if (!freeAt(W, x, z, .3)) continue; out.push([x, z, 0]); n++; } r.decoys = out.slice(out.length - n); });
     return out; }
   function setupWH(th, fresh) { const W = buildWH(th); W.spots = []; W.defv.rooms.forEach(r => r.spots.forEach(sp => W.spots.push(sp))); W.nReal = W.spots.length; if (!W.decoys) { fixSpots(W); W.decoys = decoysWH(W); } W.decoys.forEach(sp => W.spots.push(sp));
-    if (fresh || !G.lv || G.lv.th !== th) { const idx = shuffle(W.spots.slice(0, W.nReal).map((_, i) => i)); G.lv = { th, spots: idx.slice(0, 3), keySpot: idx[3], got: {}, placed: {}, key: false }; G.pos = null; G.inv = []; }
+    if (fresh || !G.lv || G.lv.th !== th) { const real = W.spots.slice(0, W.nReal).map((_, i) => i), floor = shuffle(real.filter(i => W.spots[i][2] < .3)), rest = shuffle(real.filter(i => !floor.slice(0, 3).includes(i))); G.lv = { th, spots: floor.slice(0, 3), keySpot: rest[0], got: {}, placed: {}, key: false }; G.pos = null; G.inv = []; } puzInit(W);
     G.level = 'wh'; LV = W.lv; makeChaser(); try { if (HOUSE_LIGHTS) setHouseLights(false); } catch (e) {} G.flags.gateOpened = G.flags.gateLocked = true; G.taken.flashlight = true; G.lightOn = true; handLight.visible = true; G.battery = 1; if (th === 'summer' || th === 'winter') { G.taken.flashlight = false; G.lightOn = false; handLight.visible = false; } // bright worlds: no flashlight needed
     if (!G.pos || fresh) { P.x = W.O.x + W.start[0]; P.z = W.O.z + W.start[1]; P.yaw = W.start[2]; } P.y = 0;
     dressWH(); chaserReset(false); C.state = 'wait'; C.t = fresh ? 60 * ((window.DIFF && DIFF.grace) ? DIFF.grace / 50 : 1) : 15; makeChaser(); lieDown(); barry.visible = false; document.body.classList.add('inLevel', 'inWH'); if (fresh) initLvBots(); renderInv(); save(); }
   function objWH() { const W = WHH[G.lv.th], s = G.lv, def = W.defv, st = window.__story(), got = IDS3.filter(id => s.got[id] || s.placed[id]).length;
-    if (got < 3) { const left = IDS3.filter(id => !s.got[id] && !s.placed[id]); const rooms = [...new Set(left.map(id => { const r = def.rooms.find(r => r.spots.includes(W.spots[s.spots[IDS3.indexOf(id)]])); return L(r ? r.n : ''); }))];
-      return L('Find {0} ({1}/3) in any order. They are hidden! Follow the hot / cold hint.', left.map(id => L(ITEM[id].n)).join(', '), got); }
+    if (got < 3) { const have = id => s.got[id] || s.placed[id], parts = [];
+      if (s.code) { const [a, b, c] = IDS3; if (s.moved[a] != null || s.moved[b] != null || s.moved[c] != null) parts.push('😈 ' + L('Barry hid: {0}', IDS3.filter(id => s.moved[id] != null && !have(id)).map(id => L(ITEM[id].n)).join(', ')));
+        if (!have(a) && s.moved[a] == null) parts.push('🔐 ' + L(ITEM[a].n) + ': ' + (s.chestOpen ? L('take it!') : s.haveCode ? L('code {0}', s.code.join('')) : L('locked chest, find the code')));
+        if (!have(b) && s.moved[b] == null) parts.push('🧩 ' + L(ITEM[b].n) + ': ' + (s.panelOpen ? L('take it!') : s.haveColors ? s.colors.map(c => PCOL[c][2]).join('') : L('colour buttons, find the drawing')));
+        if (!have(c) && s.moved[c] == null) parts.push('🪜 ' + L(ITEM[c].n) + ': ' + (s.haveStool ? L('you have a stool!') : L('too high, find a stool')));
+        return '(' + got + '/3) ' + parts.join(' · '); }
+      return L('Find {0} ({1}/3) in any order. They are hidden! Follow the hot / cold hint.', IDS3.filter(id => !have(id)).map(id => L(ITEM[id].n)).join(', '), got); }
     if (!IDS3.every(id => s.placed[id])) return L('Bring all 3 things to {0}', L(def.goal.name));
     if (!s.key) return L('Find the {0}. It is hidden! Follow the hot / cold hint.', L(def.ride.key));
     return L('Run outside and ride away on the {0}!', L(def.ride.name)); }
@@ -8923,7 +8996,7 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
   // hot / cold: how near is the closest hidden thing?
   const hc = document.createElement('div'); hc.id = 'hotcold'; hc.hidden = true; hc.style.cssText = 'position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:8;font:900 17px system-ui;color:#fff;padding:6px 16px;border-radius:999px;pointer-events:none;transition:background .4s;box-shadow:0 2px 10px rgba(0,0,0,.4)'; document.body.appendChild(hc);
   setInterval(() => { try { const W = G && G.level === 'wh' && mode === 'game' && WHH[G.lv.th]; const s = W && G.lv; if (!W) { hc.hidden = true; return; }
-      const want = IDS3.filter(id => !s.got[id] && !s.placed[id]).map(id => W.items[id].position); if (!want.length && IDS3.every(id => s.placed[id]) && !s.key) want.push(W.key.position);
+      const sp2 = i => { const p = W.spots[i]; return { x: X2(W, p[0]), z: Z2(W, p[1]) }; }; const want = s.clue ? [] : IDS3.filter(id => !s.got[id] && !s.placed[id]).map(id => W.items[id].position); if (s.clue) { if (!s.haveCode && !s.chestOpen) want.push(sp2(s.clue.code)); if (!s.haveColors && !s.panelOpen) want.push(sp2(s.clue.colors)); if (!s.haveStool && !s.stoolPlaced) want.push(sp2(s.clue.stool)); for (const id of IDS3) if (s.moved[id] != null && !s.got[id] && !s.placed[id]) want.push(sp2(s.moved[id])); } if (!want.length && IDS3.every(id => s.placed[id]) && !s.key) want.push(W.key.position);
       if (!want.length) { hc.hidden = true; return; } const d = Math.min(...want.map(p => Math.hypot(p.x - P.x, p.z - P.z)));
       const [t, c] = d < 2 ? ['🔥🔥 ' + L('VERY HOT!'), '#e02a1a'] : d < 4 ? ['🔥 ' + L('Hot'), '#e8701a'] : d < 7 ? ['🌤️ ' + L('Warm'), '#c8a020'] : d < 11 ? ['💧 ' + L('Cold'), '#3a7ac8'] : ['🧊 ' + L('Freezing'), '#2a4a9a'];
       hc.textContent = t; hc.style.background = c; hc.hidden = false; } catch (e) {} }, 400);
@@ -9143,6 +9216,28 @@ const GLB = {"sofa":"Z2xURgIAAADg/QUAlAsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Imd
     'Barry heard a noise! He is coming to look...': ['Барри услышал шум! Он идёт проверить...', 'Баррі почув шум! Він іде перевірити...'],
     'Find {0} ({1}/3) in any order. They are hidden! Follow the hot / cold hint.': ['Найди: {0} ({1}/3), в любом порядке. Они спрятаны! Смотри подсказку «горячо / холодно».', 'Знайди: {0} ({1}/3), у будь-якому порядку. Вони сховані! Дивись підказку «гаряче / холодно».'],
     'Find the {0}. It is hidden! Follow the hot / cold hint.': ['Найди: {0}. Он спрятан! Смотри подсказку «горячо / холодно».', 'Знайди: {0}. Він схований! Дивись підказку «гаряче / холодно».'],
+    'Barry is turning in his sleep... Be quiet!': ['Барри ворочается во сне... Тише!', 'Баррі крутиться уві сні... Тихіше!'],
+    'Open the chest (needs a code)': ['Открыть сундук (нужен код)', 'Відкрити скриню (потрібен код)'],
+    'Press the colour buttons': ['Нажать цветные кнопки', 'Натиснути кольорові кнопки'],
+    'Put the stool and climb up': ['Поставить стремянку и залезть', 'Поставити драбинку і залізти'],
+    'It is too high...': ['Слишком высоко...', 'Занадто високо...'],
+    'Enter the 3-digit code': ['Введи код из 3 цифр', 'Введи код із 3 цифр'], 'Open': ['Открыть', 'Відкрити'],
+    'The chest is open! Take what is inside.': ['Сундук открыт! Возьми то, что внутри.', 'Скриня відкрита! Візьми те, що всередині.'],
+    'Wrong code! Barry may hear it...': ['Неправильный код! Барри может услышать...', 'Неправильний код! Баррі може почути...'],
+    'Press 3 colours in the right order': ['Нажми 3 цвета в правильном порядке', 'Натисни 3 кольори в правильному порядку'],
+    'Click! A drawer opened. Take what is inside.': ['Щёлк! Открылся ящик. Возьми то, что внутри.', 'Клац! Відкрилася шухляда. Візьми те, що всередині.'],
+    'Wrong order! Barry may hear it...': ['Неправильный порядок! Барри может услышать...', 'Неправильний порядок! Баррі може почути...'],
+    'It is too high! Find a stool somewhere in the house.': ['Слишком высоко! Найди стремянку где-то в доме.', 'Занадто високо! Знайди драбинку десь у домі.'],
+    'You climbed up and got it: {0}!': ['Ты залезла и достала: {0}!', 'Ти залізла і дістала: {0}!'],
+    'CREAK! A squeaky floor board! Barry can hear it.': ['СКРИП! Скрипучая половица! Барри это слышит.', 'РИП! Скрипуча мостина! Баррі це чує.'],
+    'Barry took back {0} and hid it somewhere again!': ['Барри забрал {0} и снова где-то спрятал!', 'Баррі забрав {0} і знову десь сховав!'],
+    'A secret note! The chest code is: {0}': ['Секретная записка! Код от сундука: {0}', 'Секретна записка! Код від скрині: {0}'],
+    'A drawing with colours: {0}. Maybe it is the order for the buttons?': ['Рисунок с цветами: {0}. Может, это порядок для кнопок?', 'Малюнок з кольорами: {0}. Може, це порядок для кнопок?'],
+    'You found a stool! Now you can reach high places.': ['Ты нашла стремянку! Теперь можно достать до высоких мест.', 'Ти знайшла драбинку! Тепер можна дістати до високих місць.'],
+    'Barry hid: {0}': ['Барри спрятал: {0}', 'Баррі сховав: {0}'], 'take it!': ['возьми!', 'візьми!'], 'code {0}': ['код {0}', 'код {0}'],
+    'locked chest, find the code': ['сундук заперт, найди код', 'скриня замкнена, знайди код'],
+    'colour buttons, find the drawing': ['цветные кнопки, найди рисунок', 'кольорові кнопки, знайди малюнок'],
+    'you have a stool!': ['стремянка у тебя!', 'драбинка в тебе!'], 'too high, find a stool': ['высоко, найди стремянку', 'високо, знайди драбинку'],
     'VERY HOT!': ['ОЧЕНЬ ГОРЯЧО!', 'ДУЖЕ ГАРЯЧЕ!'], 'Hot': ['Горячо', 'Гаряче'], 'Warm': ['Тепло', 'Тепло'], 'Cold': ['Холодно', 'Холодно'], 'Freezing': ['Очень холодно', 'Дуже холодно'],
   };
   window.XL = window.XL || {};
